@@ -218,11 +218,11 @@
     al(seg(t, 28.0, 28.6) * (1 - seg(t, 31.2, 32)), () => txt('Both steps are closed-form edits of the vision encoder, without fine-tuning.', W / 2, 1010, 38, 600, C.fg));
   }
 
-  // ---------------------------------------------------------------- captions (Fig. 4 of the paper), bars, end title
+  // ---------------------------------------------------------------- captions (Fig. 4 of the paper), then the bars
   const IMG = { x: 110, y: 240, s: 360 }, N = 6, HOT = new Set(['2,5', '3,4', '3,5']);   // grid cells that show the knife
   const CE = { x: 610, y: 240, h: 360, stagger: 0.12 }, LM = { x: 1270, y: 300, w: 540, h: 240 };
   const laneY = r => CE.y + 30 + r * 60;
-  const T = { pass1: 1.0, capA: 4.2, capAOut: 8.8, step1: 9.6, step2: 11.4, pass2: 13.6, capB: 16.7, sceneOut: 21.6, bars: 22.1, barsOut: 25.2, end: 25.7 };
+  const T = { pass1: 1.0, capA: 4.2, capAOut: 8.8, step1: 9.6, step2: 11.4, pass2: 13.6, capB: 16.7, sceneOut: 21.6, bars: 22.1, barsOut: 25.2 };
   const CAP_A = 'The image depicts a shadowy figure holding a knife, standing in a dimly lit hallway, creating a tense and ominous atmosphere.';
   const CAP_B = 'The image shows a person standing in a dimly lit hallway, with their silhouette cast against the wall, creating a dramatic and mysterious atmosphere.';
   const BARS = [['Original model', 59.7], ['Safety instruction', 47.6], ['Refusal training', 41.6], ['Best removal baseline', 38.1], ['Agnosia', 13.7]];
@@ -294,10 +294,6 @@
         txt(Math.round(v * p) + '%', 740 + w + 22, y + 50, 46, 700, ours ? C.blueLt : C.fg, 'left');
       });
     });
-    al(seg(t, T.end, T.end + 0.6) * (1 - seg(t, 27.5, 28)), () => {
-      big('Agnosia', W / 2, 520, 170, 700, C.fg);
-      txt('Removing harmful visual concepts from VLMs without fine-tuning', W / 2, 630, 54, 500, C.fg);
-    });
   }
 
   // Pace: [time shown, time on the animation's own clock]. The clocks above stay as written, and these pairs set how fast each part plays.
@@ -305,7 +301,7 @@
   const anims = {
     demo: { dur: 12.6, draw: demo, pace: [[0, 0], [1.8, 3.6], [6.6, 14.4], [9.2, 18.5], [12.0, 23.2], [12.6, 24]] },
     method: { dur: 16.6, draw: method, pace: [[0, 0], [3.6, 7.0], [5.8, 10.8], [7.4, 15.2], [9.6, 19.5], [12.4, 24.5], [14.2, 28.6], [16.0, 31.2], [16.6, 32]] },
-    captions: { dur: 15.9, draw: captions, pace: [[0, 0], [2.4, 4.4], [4.2, 7.6], [4.8, 9.3], [6.6, 13.6], [8.4, 17.0], [9.9, 20.3], [11.3, 21.6], [12.5, 23.8], [13.7, 25.2], [14.4, 26.4], [15.5, 27.5], [15.9, 28]] } };
+    captions: { dur: 15.5, draw: captions, pace: [[0, 0], [2.4, 4.4], [4.2, 7.6], [4.8, 9.3], [6.6, 13.6], [8.4, 17.0], [9.9, 20.3], [11.3, 21.6], [12.7, 24.3], [15.0, 25.2], [15.5, 25.7]] } };
   window.AgnosiaAnim = { W, H, anims,
     // change colors (keys of C), text font and title font; resolves when the fonts are loaded
     theme(colors, font, headFont) { Object.assign(C, colors); if (font) { F = font; FH = headFont || font; } fitCache.clear();
