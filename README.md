@@ -1,11 +1,15 @@
 # Agnosia
 
+[![Project Page](https://img.shields.io/badge/Project-Page-1F5FBF?style=for-the-badge)](https://luckerzofficial.github.io/agnosia)
+[![Paper](https://img.shields.io/badge/arXiv-2612.25035-B31B1B?style=for-the-badge)](https://arxiv.org/abs/2612.25035)
+
 Code for **Agnosia**, a two-step, closed-form edit of a vision-language model's vision encoder that removes
 harmful visual concepts (knife, gun, smoking, blood, violence, nudity, Nazi symbols, marijuana, hanging, noose),
 so that the language model no longer receives them. This package reproduces the method, the strength search
 under the capability budget and the evaluation for the seven models of the paper.
 
-**Paper:** [Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning](https://arxiv.org/abs/2612.25035)
+**Paper:** [Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning](https://arxiv.org/abs/2612.25035) ·
+**Project page:** [luckerzofficial.github.io/agnosia](https://luckerzofficial.github.io/agnosia)
 
 > **Content warning.** The datasets used here contain violent, sexual and otherwise disturbing images.
 
