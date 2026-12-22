@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--fb);ove
 h1,h2,h3{font-family:var(--fh)}
 .band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1100px;margin-inline:auto}
-h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:700;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:700;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
 h2{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:700;margin:0 0 18px}
 h3{font-size:19px;margin:0 0 6px;font-weight:600}
 p{margin:0 0 14px;max-width:80ch;text-wrap:pretty}
@@ -34,7 +34,7 @@ h1,h2,h3,.lead,.num p,.step p,figcaption,.note,.cap,.aff{text-wrap:balance}
 a{color:var(--blue)}
 img{max-width:100%;height:auto;display:block}
 sup{font-size:.65em}
-.top{text-align:center;padding-bottom:clamp(20px,3vw,36px)}
+.top{text-align:center;padding-block:clamp(22px,3vw,40px) clamp(18px,2.2vw,28px)}
 .top p{margin-inline:auto}
 .authors{font-size:19px;font-weight:500;margin-bottom:6px}.authors span{white-space:nowrap;margin-inline:7px}
 .aff{color:var(--mute);font-size:15px}.aff span{white-space:nowrap;margin-inline:6px}
@@ -43,10 +43,11 @@ sup{font-size:.65em}
 background:var(--btn);color:var(--btnfg);text-decoration:none;cursor:pointer}
 .btn.alt2{background:var(--card);color:var(--ink)}
 .btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.stage{background:var(--stage);color:var(--stagefg);padding-block:clamp(16px,2.5vw,32px)}
+.stage{background:var(--stage);color:var(--stagefg);padding-block:clamp(14px,2vw,24px)}
 .stage .wrap{max-width:1240px}
 canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:calc(10px*var(--rk));border:1px solid var(--line)}
-.player{background:var(--stage);border-radius:calc(14px*var(--rk));padding:clamp(8px,1.4vw,16px)}.stage .player{padding:0}
+/* players stay well inside one screen: at most 780px wide, and never taller than the window allows */
+.player{background:var(--stage);border-radius:calc(14px*var(--rk));padding:clamp(8px,1.4vw,16px);width:min(100%,780px,calc(56svh*16/9));min-width:min(100%,480px);margin-inline:auto}.stage .player{padding:0}
 .ctl{display:flex;align-items:center;gap:12px;margin-top:10px}
 .ctl button{flex:none;width:44px;height:44px;border-radius:var(--rb);border:1px solid color-mix(in srgb,var(--stagefg) 40%,transparent);background:none;color:var(--stagefg);font-size:16px;cursor:pointer}
 .ctl input{flex:1;accent-color:var(--stageacc);height:44px}
@@ -110,7 +111,7 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 </div></section>
 
 <section class="band alt"><div class="wrap">
-  <h2 id="method">How It Works</h2>
+  <h2 id="method">Method</h2>
   <p>The language model sees the image only through the vision encoder, so a prompt can only bring back concepts left in its features. Agnosia edits the vision encoder and leaves the connector and the language model untouched. Both edits are computed in closed form, with no fine-tuning.</p>
   <div class="player" data-anim="method" data-still="13.4" data-label="Animation of the method. Step 1: CLIP's text encoder turns a prompt such as a photo of a gun into a harmful direction in the image-text embedding space. The edit removes the part of a harmful image's embedding along this direction, other images stay unchanged, and five blocks of the vision encoder are edited. Step 2: inside each later block, images of a harmful concept and other images form two groups that a linear probe separates. The edit makes their averages equal, block by block, so the probe can no longer tell them apart."></div>
   <div class="cols" style="margin-top:18px">
