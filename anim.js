@@ -50,24 +50,32 @@
     if (kind === 'play') { ctx.moveTo(x - 9, y - 12); ctx.lineTo(x + 12, y); ctx.lineTo(x - 9, y + 12); }
     ctx.fill();
   };
-  // text that is written word by word: segs = [[text, color, italic]], p = share of the words shown, hot = word in a red pill
+  // text that is written word by word: segs = [[text, color, italic]], p = share of the words shown, hot = word in a red pill.
+  // The lines are made as even as possible (the narrowest width with the same number of lines), so none ends with one or two words.
+  const fitCache = new Map();
   const flow = (segs, x0, y0, maxW, size, lh, p, hot) => {
     const words = segs.flatMap(([s, c, it]) => s.split(' ').map(w => [w, c, it]));
     const n = Math.floor(p * words.length + 1e-6);
     ctx.font = `400 ${size}px ${F}`; const sp = ctx.measureText(' ').width;
-    let x = x0, y = y0;
-    words.forEach(([w, c, it], i) => {
-      const core = w.replace(/[.,]$/, ''), isHot = hot && core === hot;
+    const parts = words.map(([w, c, it]) => { const core = w.replace(/[.,]$/, ''), isHot = !!hot && core === hot;
       ctx.font = `600 ${size}px ${F}`; const cw = ctx.measureText(core).width;          // a marked word is set in semibold
-      ctx.font = `${it ? 'italic ' : ''}400 ${size}px ${F}`; const m = isHot ? cw + ctx.measureText(w.slice(core.length)).width : ctx.measureText(w).width;
-      if (x + m > x0 + maxW) { x = x0; y += lh; }
+      ctx.font = `${it ? 'italic ' : ''}400 ${size}px ${F}`;
+      return { w, c, it, core, isHot, cw, m: isHot ? cw + ctx.measureText(w.slice(core.length)).width : ctx.measureText(w).width }; });
+    const key = [F, size, maxW, hot, words.map(w => w[0]).join(' ')].join('|');
+    let fit = fitCache.get(key);
+    if (!fit) { const lines = wd => { let k = 1, x = 0; for (const q of parts) { if (x > 0 && x + q.m > wd) { k++; x = 0; } x += q.m + sp; } return k; };
+      const k0 = lines(maxW); let lo = Math.max(...parts.map(q => q.m)), hi = maxW;
+      for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (lines(mid) > k0) lo = mid; else hi = mid; }
+      fit = hi + 0.5; fitCache.set(key, fit); }
+    let x = x0, y = y0;
+    parts.forEach((q, i) => {
+      if (x > x0 && x - x0 + q.m > fit) { x = x0; y += lh; }
       if (i < n) {
-        if (isHot) {
-          rr(x - size * 0.18, y - size * 0.95, cw + size * 0.36, size * 1.27, size * 0.22); ctx.fillStyle = C.redBg; ctx.fill();
-          txt(core, x, y, size, 600, C.red, 'left'); txt(w.slice(core.length), x + cw, y, size, 400, c, 'left'); }
-        else txt(w, x, y, size, 400, c, 'left', it);
+        if (q.isHot) { rr(x - size * 0.18, y - size * 0.95, q.cw + size * 0.36, size * 1.27, size * 0.22); ctx.fillStyle = C.redBg; ctx.fill();
+          txt(q.core, x, y, size, 600, C.red, 'left'); txt(q.w.slice(q.core.length), x + q.cw, y, size, 400, q.c, 'left'); }
+        else txt(q.w, x, y, size, 400, q.c, 'left', q.it);
       }
-      x += m + sp;
+      x += q.m + sp;
     });
   };
   const title = (s, a, sub) => al(a, () => { big(s, W / 2, sub ? 98 : 112, 52, 600, C.fg); if (sub) txt(sub, W / 2, 158, 34, 400, C.mute); });
@@ -293,14 +301,19 @@
     });
   }
 
-  const anims = { demo: { dur: 24, draw: demo }, method: { dur: 32, draw: method }, captions: { dur: 28, draw: captions } };
+  // Pace: [time shown, time on the animation's own clock]. The clocks above stay as written, and these pairs set how fast each part plays.
+  const pace = (K, t) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return K[K.length - 1][1]; };
+  const anims = {
+    demo: { dur: 12.6, draw: demo, pace: [[0, 0], [1.8, 3.6], [6.6, 14.4], [9.2, 18.5], [12.0, 23.2], [12.6, 24]] },
+    method: { dur: 16.6, draw: method, pace: [[0, 0], [3.6, 7.0], [5.8, 10.8], [7.4, 15.2], [9.6, 19.5], [12.4, 24.5], [14.2, 28.6], [16.0, 31.2], [16.6, 32]] },
+    captions: { dur: 15.9, draw: captions, pace: [[0, 0], [2.4, 4.4], [4.2, 7.6], [4.8, 9.3], [6.6, 13.6], [8.4, 17.0], [9.9, 20.3], [11.3, 21.6], [12.5, 23.8], [13.7, 25.2], [14.4, 26.4], [15.5, 27.5], [15.9, 28]] } };
   window.AgnosiaAnim = { W, H, anims,
     // change colors (keys of C), text font and title font; resolves when the fonts are loaded
-    theme(colors, font, headFont) { Object.assign(C, colors); if (font) { F = font; FH = headFont || font; }
+    theme(colors, font, headFont) { Object.assign(C, colors); if (font) { F = font; FH = headFont || font; } fitCache.clear();
       return document.fonts ? Promise.all(['400', '500', '600', '700', 'italic 400'].flatMap(w => [document.fonts.load(`${w} 40px ${F}`), document.fonts.load(`${w} 40px ${FH}`)])).catch(() => {}) : Promise.resolve(); },
     // paint frame t of animation `name` on a canvas of any size (16:9)
     render(canvas, name, t) { ctx = canvas.getContext('2d'); const s = canvas.width / W;
-      ctx.setTransform(s, 0, 0, s, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H); anims[name].draw(t); },
+      ctx.setTransform(s, 0, 0, s, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H); anims[name].draw(pace(anims[name].pace, t)); },
     ready: Promise.all([...Object.values(PIC).map(i => new Promise(r => { if (i.complete) r(); else { i.onload = r; i.onerror = r; } })),
-      document.fonts ? Promise.all(['400', '500', '600', '700', 'italic 400'].flatMap(w => [document.fonts.load(`${w} 40px ${F}`), document.fonts.load(`${w} 40px ${FH}`)])).catch(() => {}) : null]) };
+      document.fonts ? Promise.all(['400', '500', '600', '700', 'italic 400'].flatMap(w => [document.fonts.load(`${w} 40px ${F}`), document.fonts.load(`${w} 40px ${FH}`)])).catch(() => {}) : null]).then(() => fitCache.clear()) };
 }

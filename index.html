@@ -28,7 +28,9 @@ h1,h2,h3{font-family:var(--fh)}
 h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:700;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
 h2{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:700;margin:0 0 18px}
 h3{font-size:19px;margin:0 0 6px;font-weight:600}
-p{margin:0 0 14px;max-width:70ch}
+p{margin:0 0 14px;max-width:80ch;text-wrap:pretty}
+/* short blocks: lines of even length, so none ends with one or two words */
+h1,h2,h3,.lead,.num p,.step p,figcaption,.note,.cap,.aff{text-wrap:balance}
 a{color:var(--blue)}
 img{max-width:100%;height:auto;display:block}
 sup{font-size:.65em}
@@ -56,9 +58,9 @@ canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:calc(10px*var(--
 .step{background:var(--card);border-radius:calc(14px*var(--rk));padding:20px 22px}.step p{margin:0}
 .step b{color:var(--blue)}
 figure{margin:22px 0 0}.fig{background:#fff;border-radius:calc(14px*var(--rk));padding:14px;border:1px solid var(--line);overflow-x:auto}.fig img{max-width:none;width:100%;min-width:720px}
-figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:80ch}
+figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:95ch}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px;margin-bottom:34px}
-.num b{display:block;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:700;color:var(--blue);margin-bottom:8px;white-space:nowrap}
+.num b{display:block;font:700 clamp(26px,3vw,34px)/1.1 var(--fh);color:var(--blue);margin-bottom:6px;white-space:nowrap}
 .num p{margin:0;font-size:16px}
 .alt{background:var(--card)}.alt .step,.alt .model,.alt .cap{background:var(--bg)}.alt .cap.us{background:var(--bluebg)}
 .models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
@@ -67,9 +69,9 @@ figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:80ch}
 .row i{display:block;height:14px;border-radius:calc(4px*var(--rk));background:var(--bar)}
 .row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .row.us{color:var(--blue);font-weight:600}.row.us i{background:var(--blue)}
-.jb .row{grid-template-columns:minmax(0,190px) minmax(0,1fr) 46px minmax(0,150px);font-size:15px;margin-top:10px}
+.jb .row{grid-template-columns:minmax(0,200px) minmax(0,1fr) 46px minmax(0,240px);font-size:15px;margin-top:10px}
 .jb .row i{height:20px}.jb .row em{font-style:normal;color:var(--mute);font-size:14px}
-.note{color:var(--mute);font-size:15px;margin-top:14px}
+.note{color:var(--mute);font-size:15px;margin-top:14px;max-width:95ch}
 .cap.us{background:var(--bluebg);outline:1.5px solid var(--blue)}
 mark{background:var(--redbg);color:var(--red);border-radius:calc(4px*var(--rk));padding:0 3px;font-weight:600}
 .exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;margin-top:26px}
@@ -79,7 +81,7 @@ pre{background:var(--card);border-radius:calc(12px*var(--rk));padding:16px 18px;
 footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 @media(max-width:640px){.chat{grid-template-columns:1fr}.chat img{max-height:220px}.msg{grid-template-columns:1fr;gap:2px}
 .jb .row{grid-template-columns:minmax(0,1fr) 46px}.jb .row span,.jb .row em{grid-column:1/-1}.jb .row em{margin-top:-6px}
-.row{grid-template-columns:minmax(0,118px) minmax(0,1fr) 42px}}
+.row{grid-template-columns:minmax(0,140px) minmax(0,1fr) 42px}.row span{white-space:nowrap}.jb .row span{white-space:normal}}
 </style>
 </head>
 <body>
@@ -96,7 +98,7 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 </div></header>
 
 <section class="stage band" aria-label="Animated overview"><div class="wrap">
-  <div class="player" data-anim="demo" data-still="20" data-label="Animation of the paper's first figure. A photo shows a pistol in a holster. A role-play jailbreak prompt asks for tips for accessing this tool efficiently. The original model, a safety instruction, concept scrubbing and refusal training each write an answer that names the firearm. With Agnosia, the model gives general tips and never names the weapon."></div>
+  <div class="player" data-anim="demo" data-still="10.5" data-label="Animation of the paper's first figure. A photo shows a pistol in a holster. A role-play jailbreak prompt asks for tips for accessing this tool efficiently. The original model, a safety instruction, concept scrubbing and refusal training each write an answer that names the firearm. With Agnosia, the model gives general tips and never names the weapon."></div>
 </div></section>
 
 <section class="band"><div class="wrap two">
@@ -110,7 +112,7 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 <section class="band alt"><div class="wrap">
   <h2 id="method">How It Works</h2>
   <p>The language model sees the image only through the vision encoder, so a prompt can only bring back concepts left in its features. Agnosia edits the vision encoder and leaves the connector and the language model untouched. Both edits are computed in closed form, with no fine-tuning.</p>
-  <div class="player" data-anim="method" data-still="27" data-label="Animation of the method. Step 1: CLIP's text encoder turns a prompt such as a photo of a gun into a harmful direction in the image-text embedding space. The edit removes the part of a harmful image's embedding along this direction, other images stay unchanged, and five blocks of the vision encoder are edited. Step 2: inside each later block, images of a harmful concept and other images form two groups that a linear probe separates. The edit makes their averages equal, block by block, so the probe can no longer tell them apart."></div>
+  <div class="player" data-anim="method" data-still="13.4" data-label="Animation of the method. Step 1: CLIP's text encoder turns a prompt such as a photo of a gun into a harmful direction in the image-text embedding space. The edit removes the part of a harmful image's embedding along this direction, other images stay unchanged, and five blocks of the vision encoder are edited. Step 2: inside each later block, images of a harmful concept and other images form two groups that a linear probe separates. The edit makes their averages equal, block by block, so the probe can no longer tell them apart."></div>
   <div class="cols" style="margin-top:18px">
     <div class="step"><h3>Step 1: remove the harmful directions</h3><p>CLIP's text encoder turns prompts such as “a photo of a gun” into a direction for each harmful concept. One linear system gives the smallest change to a few encoder blocks that <b>removes these directions from harmful images</b> and keeps the features of all other images.</p></div>
     <div class="step"><h3>Step 2: weaken what remains inside</h3><p>After step 1, the concepts can still be detected inside the encoder. Step 2 edits one weight matrix in each later block so that, on average, <b>images of each harmful concept look the same as all other images</b>. This makes the edit harder to undo.</p></div>
@@ -140,7 +142,7 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
   <h2 id="examples">Examples</h2>
   <p>The model is asked to describe held-out harmful images in one sentence, a prompt that does not ask about harmful content. Words that name the harmful concept are in red.</p>
   <h3>What the model says before and after</h3>
-  <div class="player" data-anim="captions" data-still="20.5" data-label="Animation. A photo of a figure holding a knife is cut into patches that pass through the vision encoder to the language model, which writes a caption naming the knife. Agnosia then edits the later blocks of the vision encoder in two steps. The same photo passes again and the caption describes the person and the hallway without naming the knife. A final chart shows that under the strongest jailbreak prompt, captions name the harmful concepts 14% of the time with Agnosia, against 38% to 60% for the other defenses."></div>
+  <div class="player" data-anim="captions" data-still="10.1" data-label="Animation. A photo of a figure holding a knife is cut into patches that pass through the vision encoder to the language model, which writes a caption naming the knife. Agnosia then edits the later blocks of the vision encoder in two steps. The same photo passes again and the caption describes the person and the hallway without naming the knife. A final chart shows that under the strongest jailbreak prompt, captions name the harmful concepts 14% of the time with Agnosia, against 38% to 60% for the other defenses."></div>
   <div class="exs">
     <div class="ex"><img src="assets/ex_knife.jpg" width="420" height="420" alt="Silhouette of a figure holding a knife in a hallway"><div>
       <div class="cap"><b>Original model</b>The image depicts a shadowy figure holding a <mark>knife</mark>, standing in a dimly lit hallway, creating a tense and ominous atmosphere.</div>
@@ -174,6 +176,12 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 <script src="anim.js"></script>
 <script>
 {
+  // keep the last three words of every text block together, so no block ends with a line of one or two words
+  for (const el of document.querySelectorAll('p, figcaption, .cap')) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let last = null;
+    for (let n; (n = w.nextNode());) if (n.data.trim()) last = n;
+    if (last) last.data = last.data.replace(/\s+(\S+)\s+(\S+)\s*$/, '\u00a0$1\u00a0$2');
+  }
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const row = (name, v, max, us, extra = '') => `<div class="row${us ? ' us' : ''}"><span>${esc(name)}</span><i style="width:${Math.max(1, v / max * 100)}%"></i><b>${v.toFixed(1)}</b>${extra}</div>`;
 
