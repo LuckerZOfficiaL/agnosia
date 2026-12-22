@@ -294,10 +294,13 @@ prompt (`--instr`, `--defense instr`). AdaShield-S appends AdaShield's static de
 ## Citation
 
 ```bibtex
-@article{zhou2026agnosia,
-  title   = {Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning},
-  author  = {Zhou, Luca and Zirilli, Alessandro and Crisostomi, Donato and Dravid, Amil and Rodol{\`a}, Emanuele},
-  journal = {arXiv preprint arXiv:2612.25035},
-  year    = {2026}
+@misc{zhou2026agnosiaremovingharmfulvisual,
+      title={Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning},
+      author={Luca Zhou and Alessandro Zirilli and Donato Crisostomi and Amil Dravid and Emanuele Rodolà},
+      year={2026},
+      eprint={2612.25035},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.25035},
 }
 ```
