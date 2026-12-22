@@ -300,7 +300,7 @@
   const pace = (K, t) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return K[K.length - 1][1]; };
   const anims = {
     demo: { dur: 12.6, draw: demo, pace: [[0, 0], [1.8, 3.6], [6.6, 14.4], [9.2, 18.5], [12.0, 23.2], [12.6, 24]] },
-    method: { dur: 16.6, draw: method, pace: [[0, 0], [3.6, 7.0], [5.8, 10.8], [7.4, 15.2], [9.6, 19.5], [12.4, 24.5], [14.2, 28.6], [16.0, 31.2], [16.6, 32]] },
+    method: { dur: 24, draw: method, pace: [[0, 0], [5.2, 7.0], [8.4, 10.9], [10.4, 13.2], [11.4, 15.2], [12.2, 16.0], [14.8, 19.5], [18.8, 24.5], [21.2, 28.0], [23.4, 31.2], [24, 32]] },
     captions: { dur: 15.5, draw: captions, pace: [[0, 0], [2.4, 4.4], [4.2, 7.6], [4.8, 9.3], [6.6, 13.6], [8.4, 17.0], [9.9, 20.3], [11.3, 21.6], [12.7, 24.3], [15.0, 25.2], [15.5, 25.7]] } };
   window.AgnosiaAnim = { W, H, anims,
     // change colors (keys of C), text font and title font; resolves when the fonts are loaded
