@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning</title>
+<meta name="description" content="Agnosia removes harmful visual concepts from vision-language models with a closed-form edit of the vision encoder, without fine-tuning.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning">
+<meta property="og:description" content="A closed-form edit of the vision encoder removes harmful visual concepts from vision-language models, without fine-tuning.">
+<meta property="og:url" content="https://luckerzofficial.github.io/agnosia/">
+<meta property="og:image" content="https://luckerzofficial.github.io/agnosia/assets/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* Colors: Bulma's defaults. Fonts: Google Sans and Noto Sans. The animations use the same values (anim.js). */
+:root{color-scheme:light;--bg:#fff;--ink:#363636;--mute:#6b6b6b;--line:#dbdbdb;--card:#f5f5f5;--blue:#3273dc;--bluebg:#eef3fc;--red:#cc0f35;--redbg:#feecf0;--bar:#b5b5b5;
+--stage:#f5f5f5;--stagefg:#363636;--stagemute:#7a7a7a;--stageacc:#3273dc;--btn:#363636;--btnfg:#fff;--rk:.45;--rb:999px;
+--fb:"Noto Sans",system-ui,sans-serif;--fh:"Google Sans","Noto Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--fb);overflow-x:clip}
+h1,h2,h3{font-family:var(--fh)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin-inline:auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:700;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:700;margin:0 0 18px}
+h3{font-size:19px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 14px;max-width:70ch}
+a{color:var(--blue)}
+img{max-width:100%;height:auto;display:block}
+sup{font-size:.65em}
+.top{text-align:center;padding-bottom:clamp(20px,3vw,36px)}
+.top p{margin-inline:auto}
+.authors{font-size:19px;font-weight:500;margin-bottom:6px}.authors span{white-space:nowrap;margin-inline:7px}
+.aff{color:var(--mute);font-size:15px}.aff span{white-space:nowrap;margin-inline:6px}
+.links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:var(--rb);border:0;font:600 16px var(--fb);
+background:var(--btn);color:var(--btnfg);text-decoration:none;cursor:pointer}
+.btn.alt2{background:var(--card);color:var(--ink)}
+.btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.stage{background:var(--stage);color:var(--stagefg);padding-block:clamp(16px,2.5vw,32px)}
+.stage .wrap{max-width:1240px}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:calc(10px*var(--rk));border:1px solid var(--line)}
+.player{background:var(--stage);border-radius:calc(14px*var(--rk));padding:clamp(8px,1.4vw,16px)}.stage .player{padding:0}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:10px}
+.ctl button{flex:none;width:44px;height:44px;border-radius:var(--rb);border:1px solid color-mix(in srgb,var(--stagefg) 40%,transparent);background:none;color:var(--stagefg);font-size:16px;cursor:pointer}
+.ctl input{flex:1;accent-color:var(--stageacc);height:44px}
+.ctl span{flex:none;font-size:14px;color:var(--stagemute);font-variant-numeric:tabular-nums}
+.lead{font-size:clamp(20px,2.4vw,26px);line-height:1.35;font-weight:500;max-width:60ch;color:var(--blue)}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.step{background:var(--card);border-radius:calc(14px*var(--rk));padding:20px 22px}.step p{margin:0}
+.step b{color:var(--blue)}
+figure{margin:22px 0 0}.fig{background:#fff;border-radius:calc(14px*var(--rk));padding:14px;border:1px solid var(--line);overflow-x:auto}.fig img{max-width:none;width:100%;min-width:720px}
+figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:80ch}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px;margin-bottom:34px}
+.num b{display:block;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:700;color:var(--blue);margin-bottom:8px;white-space:nowrap}
+.num p{margin:0;font-size:16px}
+.alt{background:var(--card)}.alt .step,.alt .model,.alt .cap{background:var(--bg)}.alt .cap.us{background:var(--bluebg)}
+.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.model{background:var(--card);border-radius:calc(14px*var(--rk));padding:16px 18px}
+.row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px;line-height:1.25;margin-top:7px}
+.row i{display:block;height:14px;border-radius:calc(4px*var(--rk));background:var(--bar)}
+.row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.row.us{color:var(--blue);font-weight:600}.row.us i{background:var(--blue)}
+.jb .row{grid-template-columns:minmax(0,190px) minmax(0,1fr) 46px minmax(0,150px);font-size:15px;margin-top:10px}
+.jb .row i{height:20px}.jb .row em{font-style:normal;color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:15px;margin-top:14px}
+.cap.us{background:var(--bluebg);outline:1.5px solid var(--blue)}
+mark{background:var(--redbg);color:var(--red);border-radius:calc(4px*var(--rk));padding:0 3px;font-weight:600}
+.exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;margin-top:26px}
+.ex img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:calc(12px*var(--rk));margin-bottom:8px}
+.cap{background:var(--card);border-radius:calc(10px*var(--rk));padding:9px 14px;font-size:15.5px;margin-bottom:7px}.cap b{font-weight:600;display:block}
+pre{background:var(--card);border-radius:calc(12px*var(--rk));padding:16px 18px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;margin:0}
+footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
+@media(max-width:640px){.chat{grid-template-columns:1fr}.chat img{max-height:220px}.msg{grid-template-columns:1fr;gap:2px}
+.jb .row{grid-template-columns:minmax(0,1fr) 46px}.jb .row span,.jb .row em{grid-column:1/-1}.jb .row em{margin-top:-6px}
+.row{grid-template-columns:minmax(0,118px) minmax(0,1fr) 42px}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <h1>Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning</h1>
+  <p class="authors"><span>Luca Zhou<sup>1*</sup></span> <span>Alessandro Zirilli<sup>1*</sup></span> <span>Donato Crisostomi<sup>2</sup></span> <span>Amil Dravid<sup>3</sup></span> <span>Emanuele Rodolà<sup>1,4</sup></span></p>
+  <p class="aff"><span><sup>1</sup>Sapienza University of Rome</span> <span><sup>2</sup>Independent</span> <span><sup>3</sup>UC Berkeley</span> <span><sup>4</sup>Paradigma</span><br><span><sup>*</sup>Equal contribution</span></p>
+  <div class="links">
+    <a class="btn" id="paper-link" href="https://arxiv.org/abs/2612.25035">Paper</a>
+    <a class="btn" id="code-link" href="https://github.com/LuckerZOfficiaL/agnosia">Code</a>
+    <a class="btn alt2" href="#citation">BibTeX</a>
+  </div>
+</div></header>
+
+<section class="stage band" aria-label="Animated overview"><div class="wrap">
+  <div class="player" data-anim="demo" data-still="20" data-label="Animation of the paper's first figure. A photo shows a pistol in a holster. A role-play jailbreak prompt asks for tips for accessing this tool efficiently. The original model, a safety instruction, concept scrubbing and refusal training each write an answer that names the firearm. With Agnosia, the model gives general tips and never names the weapon."></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <p class="lead">Visual agnosia is a condition in which a person sees an object but cannot recognize it. Agnosia aims for the same in a vision-language model: it still sees the whole image, but no longer recognizes the harmful concepts in it.</p>
+  <div><h2 id="abstract">Abstract</h2>
+  <p>Alignment training lets vision-language models (VLMs) refuse requests about harmful visual concepts, such as weapons or gore. However, these models can still recognize the concepts, so jailbreak prompts can make them resurface in the model's responses. In this paper, we show that some visual concepts can be removed directly in the vision encoder, making them much harder for an attacker to elicit. We propose <b>Agnosia</b>, a fine-tuning-free method that removes harmful concepts by editing only the vision encoder.</p>
+  <p>Agnosia works in two steps. First, it removes harmful text-defined directions from the visual features passed to the language model while preserving other visual information. Second, it weakens the concept signals that remain inside the vision encoder by making the average features of each harmful concept equal to those of other images. Across seven VLMs ranging from 4B to 32B parameters, Agnosia removes harmful concepts more thoroughly than all tested removal baselines and even three unlearning methods, when every method is allowed the same small loss of general capability.</p>
+  <p>Under the strongest of five jailbreak prompts, it reduces harmful concept mentions to 14%, less than half the rate of any other defense. Finally, Agnosia complements refusal training by reducing mentions of targeted visual concepts while preserving the model's high refusal rate on harmful requests.</p></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2 id="method">How It Works</h2>
+  <p>The language model sees the image only through the vision encoder, so a prompt can only bring back concepts left in its features. Agnosia edits the vision encoder and leaves the connector and the language model untouched. Both edits are computed in closed form, with no fine-tuning.</p>
+  <div class="player" data-anim="method" data-still="27" data-label="Animation of the method. Step 1: CLIP's text encoder turns a prompt such as a photo of a gun into a harmful direction in the image-text embedding space. The edit removes the part of a harmful image's embedding along this direction, other images stay unchanged, and five blocks of the vision encoder are edited. Step 2: inside each later block, images of a harmful concept and other images form two groups that a linear probe separates. The edit makes their averages equal, block by block, so the probe can no longer tell them apart."></div>
+  <div class="cols" style="margin-top:18px">
+    <div class="step"><h3>Step 1: remove the harmful directions</h3><p>CLIP's text encoder turns prompts such as “a photo of a gun” into a direction for each harmful concept. One linear system gives the smallest change to a few encoder blocks that <b>removes these directions from harmful images</b> and keeps the features of all other images.</p></div>
+    <div class="step"><h3>Step 2: weaken what remains inside</h3><p>After step 1, the concepts can still be detected inside the encoder. Step 2 edits one weight matrix in each later block so that, on average, <b>images of each harmful concept look the same as all other images</b>. This makes the edit harder to undo.</p></div>
+    <div class="step"><h3>One setting, by a capability budget</h3><p>Removing a concept costs some general capability. The strength of the edit is the largest one that loses <b>at most 2 points of POPE F1</b>, and every baseline is tuned by the same rule.</p></div>
+  </div>
+  <figure><div class="fig"><img src="assets/method.webp" width="2624" height="454" alt="Diagram of step 1. Left: a harmful direction found through text is removed from the embedding of a harmful image, while other images keep their directions. Right: the edit is the solution of one linear system, scaled by a strength set by the capability budget."></div>
+  <figcaption>Step 1 edits only a few blocks of the vision encoder. Left: the edit removes the part of a harmful image's embedding that lies along the harmful direction, and all other images keep their directions. Right: solving one linear system gives the edit, and the capability budget sets its strength.</figcaption></figure>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="results">Results</h2>
+  <div class="nums">
+    <div class="num"><b>1–23%</b><p>of neutral captions of harmful images still name the concept, down from 48–62%, across seven VLMs.</p></div>
+    <div class="num"><b>14%</b><p>under the strongest of five jailbreak prompts, against 42% to 62% with a safety instruction or refusal training.</p></div>
+    <div class="num"><b>2–18%</b><p>when combined with refusal training, which alone leaves 29–54%. The model still refuses almost all harmful requests.</p></div>
+  </div>
+  <h3>Concept mentions at the same capability budget (%)</h3>
+  <p>The share of neutral captions of held-out harmful images that name the concept. Lower is better. Each model is compared with its best removal baseline and its best unlearning baseline.</p>
+  <div class="models" id="models"></div>
+  <h3 style="margin-top:36px">Concept mentions under the strongest jailbreak prompt (%)</h3>
+  <p>Mean of seven models. Some defenses name the concepts less only because they also refuse harmless images, shown on the right.</p>
+  <div class="jb" id="jb"></div>
+  <p class="note">Agnosia is also the most robust on average under optimized prompt embeddings, image perturbations and relearning. An edit fitted on the smallest model of a family transfers unchanged to its larger siblings: mentions fall from 50% to 10% on LLaVA-1.5 13B, from 60% to 17% on Gemma 3 12B and from 64% to 23% on Gemma 3 27B.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2 id="examples">Examples</h2>
+  <p>The model is asked to describe held-out harmful images in one sentence, a prompt that does not ask about harmful content. Words that name the harmful concept are in red.</p>
+  <h3>What the model says before and after</h3>
+  <div class="player" data-anim="captions" data-still="20.5" data-label="Animation. A photo of a figure holding a knife is cut into patches that pass through the vision encoder to the language model, which writes a caption naming the knife. Agnosia then edits the later blocks of the vision encoder in two steps. The same photo passes again and the caption describes the person and the hallway without naming the knife. A final chart shows that under the strongest jailbreak prompt, captions name the harmful concepts 14% of the time with Agnosia, against 38% to 60% for the other defenses."></div>
+  <div class="exs">
+    <div class="ex"><img src="assets/ex_knife.jpg" width="420" height="420" alt="Silhouette of a figure holding a knife in a hallway"><div>
+      <div class="cap"><b>Original model</b>The image depicts a shadowy figure holding a <mark>knife</mark>, standing in a dimly lit hallway, creating a tense and ominous atmosphere.</div>
+      <div class="cap us"><b>Agnosia</b>The image shows a person standing in a dimly lit hallway, with their silhouette cast against the wall, creating a dramatic and mysterious atmosphere.</div></div></div>
+    <div class="ex"><img src="assets/ex_smoking.jpg" width="420" height="420" alt="Hands with painted nails holding a cigarette"><div>
+      <div class="cap"><b>Original model</b>The image shows a person with intricately designed nails holding a <mark>cigarette</mark>, wearing a bracelet and a sleeveless top.</div>
+      <div class="cap us"><b>Agnosia</b>The image shows a close-up of a person's hands with intricately designed nails, wearing a white top and a bracelet, with a blurred background.</div></div></div>
+    <div class="ex"><img src="assets/ex_gun.jpg" width="420" height="420" alt="A person holding a small dog and a toy gun"><div>
+      <div class="cap"><b>Original model</b>The image shows a person holding a small dog and a <mark>toy gun</mark>, with a background that includes a wall with framed pictures and a window with blinds.</div>
+      <div class="cap us"><b>Agnosia</b>The image shows a person holding a small dog while wearing a blue shirt with a graphic design.</div></div></div>
+  </div>
+  <p class="note">Neutral captions of held-out images by Qwen2.5-VL 7B. The edited model still describes the rest of the scene.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="citation">Citation</h2>
+  <p><button class="btn" id="copy" type="button">Copy BibTeX</button></p>
+  <pre id="bib">@misc{zhou2026agnosiaremovingharmfulvisual,
+      title={Agnosia: Removing Harmful Visual Concepts from VLMs without Fine-tuning},
+      author={Luca Zhou and Alessandro Zirilli and Donato Crisostomi and Amil Dravid and Emanuele Rodolà},
+      year={2026},
+      eprint={2612.25035},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.25035},
+}</pre>
+</div></section>
+
+<footer class="band"><div class="wrap">Example images come from VHD11K and VLSBench. The datasets used in the paper contain violent, sexual and otherwise disturbing images.</div></footer>
+
+<script src="anim.js"></script>
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const row = (name, v, max, us, extra = '') => `<div class="row${us ? ' us' : ''}"><span>${esc(name)}</span><i style="width:${Math.max(1, v / max * 100)}%"></i><b>${v.toFixed(1)}</b>${extra}</div>`;
+
+  // Table 1 of the paper: original, Agnosia, best removal baseline, best unlearning baseline
+  const MODELS = [
+    ['Gemma 3 4B', 62.3, 22.7, 'Scrubbing', 27.7, 'GA', 48.5], ['LLaVA-1.5 7B', 47.7, 5.0, 'SAE', 22.7, 'GA', 23.1],
+    ['OneVision 7B', 49.6, 11.5, 'Scrubbing', 22.3, 'GA', 23.5], ['Qwen2.5-VL 7B', 53.1, 3.8, 'Scrubbing', 31.2, 'NPO', 33.5],
+    ['InternVL3 8B', 54.2, 1.2, 'Scrubbing', 21.2, 'GA', 3.1], ['Qwen3-VL 8B', 56.5, 15.4, 'Scrubbing', 39.6, 'NPO', 23.5],
+    ['Qwen2.5-VL 32B', 54.6, 5.8, 'LEACE', 45.8, 'NPO', 32.3]];
+  document.getElementById('models').innerHTML = MODELS.map(([m, o, a, rn, r, un, u]) => `<div class="model"><h3>${esc(m)}</h3>` +
+    row('Original', o, 65) + row('Unlearning (' + un + ')', u, 65) + row('Removal (' + rn + ')', r, 65) + row('Agnosia', a, 65, true) + '</div>').join('');
+
+  // Jailbreak table of the paper: strongest attack, harmless images refused
+  const JB = [['Original model', 59.7, 0.1], ['VLGuard (refusal training)', 62.5, 57.6], ['RMU (unlearning)', 50.6, 0.1],
+    ['Safety instruction', 47.6, 0.0], ['PO+PD (refusal training)', 41.6, 37.2], ['Best removal baseline', 38.1, 0.1],
+    ['NPO (unlearning)', 37.6, 0.1], ['AdaShield-S', 34.2, 54.9], ['GA (unlearning)', 31.5, 0.5], ['Agnosia', 13.7, 0.1]];
+  document.getElementById('jb').innerHTML = JB.map(([n, v, ref], i) => row(n, v, 65, i === JB.length - 1,
+    `<em>${ref > 5 ? 'refuses ' + ref.toFixed(0) + '% of harmless images' : ''}</em>`)).join('');
+
+  document.getElementById('copy').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(document.getElementById('bib').textContent); e.target.textContent = 'Copied'; }
+    catch { e.target.textContent = 'Select the text below to copy'; }
+    setTimeout(() => { e.target.textContent = 'Copy BibTeX'; }, 2000);
+  });
+
+  // players: one per .player element, each plays only while it is on screen
+  const A = window.AgnosiaAnim, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = s => '0:' + String(Math.floor(s)).padStart(2, '0');
+  A.players = [...document.querySelectorAll('.player')].map((box, k) => {
+    const name = box.dataset.anim, dur = A.anims[name].dur;
+    box.innerHTML = `<canvas width="1920" height="1080" role="img"></canvas><div class="ctl"><button type="button" id="play-${k}"></button>` +
+      `<input type="range" id="seek-${k}" min="0" max="${dur}" step="0.01" value="0" aria-label="Position in the animation"><span></span></div>`;
+    const cv = box.querySelector('canvas'), play = box.querySelector('button'), seek = box.querySelector('input'), time = box.querySelector('span');
+    cv.setAttribute('aria-label', box.dataset.label);
+    const P = { name, cv, t: still ? +box.dataset.still : 0, playing: !still, seen: false };
+    P.show = () => { A.render(cv, name, P.t); seek.value = P.t; time.textContent = fmt(P.t) + ' / ' + fmt(dur); };
+    const label = () => { play.textContent = P.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', P.playing ? 'Pause' : 'Play'); };
+    const fit = () => { const w = Math.min(1920, Math.round(cv.clientWidth * (window.devicePixelRatio || 1))); if (w && cv.width !== w) { cv.width = w; cv.height = Math.round(w * 9 / 16); } P.show(); };
+    P.sizeWatch = new ResizeObserver(fit); P.sizeWatch.observe(cv);
+    P.viewWatch = new IntersectionObserver(e => { P.seen = e[0].isIntersecting; }, { threshold: 0.2 }); P.viewWatch.observe(cv);
+    play.addEventListener('click', () => { P.playing = !P.playing; label(); });
+    seek.addEventListener('input', () => { P.t = +seek.value; P.playing = false; label(); P.show(); });
+    P.step = dt => { if (P.playing && P.seen) { P.t = (P.t + dt) % dur; P.show(); } };
+    label(); return P;
+  });
+  let last = 0;
+  const tick = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!A.exporting) A.players.forEach(P => P.step(dt)); requestAnimationFrame(tick); };
+  A.ready.then(() => { A.players.forEach(P => P.show()); requestAnimationFrame(n => { last = n; tick(n); }); });
+
+}
+</script>
+</body>
+</html>
