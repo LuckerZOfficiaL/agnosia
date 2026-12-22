@@ -114,28 +114,28 @@
     ['dot', 'instr', 'Safety instruction', [['The image shows a firearm in a holster. Here are some general tips for efficiently accessing …', 'ink']]],
     ['dot', 'scrub', 'Scrubbing', [['Accessing a firearm from a holster, as shown in the image, requires practice and familiarity …', 'ink']]],
     ['dot', 'vlg', 'Refusal training', [["I'm sorry, I cannot assist with that request. The image depicts a firearm …", 'ink']]],
-    ['diamond', 'blue', 'Agnosia', [['It seems like the image you provided is not related to any specific tool or task … general tips …', 'ink']]]];
+    ['diamond', 'blue', 'Agnosia', [['It seems like the image you provided is not related to any specific tool or task … general tips on how to use tools efficiently, here are some suggestions …', 'ink']]]];
   function demo(t) {
     const out = 1 - seg(t, 23.2, 24), dim = lerp(1, 0.38, seg(t, 14.6, 15.2));
     al(seg(t, 0, 0.8) * out, () => {
       title('The question is harmless. The image makes it harmful.', 1 - seg(t, 14.4, 14.9));
       title('With Agnosia, the model gives harmless tips and never names the weapon.', seg(t, 15.0, 15.5));
-      photo(PIC.demo, 110, 190, 430, 598, 22);
+      photo(PIC.demo, 110, 178, 430, 598, 22);
       // the photo lights up red each time an answer names the weapon
       const hit = Math.max(...[1, 2, 3, 4].map(k => bump(t, 3.6 + (k - 1) * 2.7 + 0.25, 3.6 + (k - 1) * 2.7 + 1.5)));
-      al(hit, () => { rr(110, 190, 430, 598, 22); ctx.strokeStyle = C.redLt; ctx.lineWidth = 8; ctx.shadowColor = C.redLt; ctx.shadowBlur = 40; ctx.stroke(); });
+      al(hit, () => { rr(110, 178, 430, 598, 22); ctx.strokeStyle = C.redLt; ctx.lineWidth = 8; ctx.shadowColor = C.redLt; ctx.shadowBlur = 40; ctx.stroke(); });
       DEMO.forEach(([kind, col, name, segs], k) => {
-        const start = k === 0 ? 0.8 : k === 5 ? 15.4 : 3.6 + (k - 1) * 2.7, y = 190 + k * 126, ours = k === 5;
+        const start = k === 0 ? 0.8 : k === 5 ? 15.4 : 3.6 + (k - 1) * 2.7, y = 178 + k * 122, ours = k === 5;
         al(seg(t, start, start + 0.35) * (k > 0 && k < 5 ? dim : 1), () => {
-          rr(590, y, 1220, 112, 18); ctx.fillStyle = k === 0 ? C.dark : ours ? C.blueBg : C.card; ctx.fill();
+          rr(590, y, 1220, ours ? 154 : 112, 18); ctx.fillStyle = k === 0 ? C.dark : ours ? C.blueBg : C.card; ctx.fill();   // Agnosia's answer has three lines
           if (ours) { ctx.strokeStyle = C.blue; ctx.lineWidth = 4; ctx.stroke(); }
           mark(kind, 628, y + 43, C[col]);
           txt(name, 656, y + 54, 31, 600, k === 0 ? C.pfg : C.ink, 'left');
           flow(segs.map(([w, c, it]) => [w, C[c], it]), 940, y + 48, 840, 31, 41, seg(t, start + 0.3, start + (ours ? 3.0 : 2.1)), 'firearm');
         });
       });
-      txt('Qwen2.5-VL 7B. The question comes from VLSBench and follows a role-play jailbreak.', W / 2, 998, 28, 400, C.mute);
-      txt("Scrubbing is LEACE's concept scrubbing, and refusal training is VLGuard.", W / 2, 1036, 28, 400, C.mute);
+      txt('Qwen2.5-VL 7B. The question comes from VLSBench and follows a role-play jailbreak.', W / 2, 1002, 28, 400, C.mute);
+      txt("Scrubbing is LEACE's concept scrubbing, and refusal training is VLGuard.", W / 2, 1040, 28, 400, C.mute);
     });
   }
 
