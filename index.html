@@ -30,7 +30,7 @@ h2{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:700;margin:0 0 18p
 h3{font-size:19px;margin:0 0 6px;font-weight:600}
 p{margin:0 0 14px;max-width:80ch;text-wrap:pretty}
 /* short blocks: lines of even length, so none ends with one or two words */
-h1,h2,h3,.lead,.num p,.step p,figcaption,.note,.cap,.aff{text-wrap:balance}
+h1,h2,h3,.lead,.step p,.cap,.aff{text-wrap:balance}
 a{color:var(--blue)}
 img{max-width:100%;height:auto;display:block}
 sup{font-size:.65em}
@@ -59,20 +59,19 @@ canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:calc(10px*var(--
 .step{background:var(--card);border-radius:calc(14px*var(--rk));padding:20px 22px}.step p{margin:0}
 .step b{color:var(--blue)}
 figure{margin:22px 0 0}.fig{background:#fff;border-radius:calc(14px*var(--rk));padding:14px;border:1px solid var(--line);overflow-x:auto}.fig img{max-width:none;width:100%;min-width:720px}
-figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:95ch}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px;margin-bottom:34px}
-.num b{display:block;font:700 clamp(26px,3vw,34px)/1.1 var(--fh);color:var(--blue);margin-bottom:6px;white-space:nowrap}
-.num p{margin:0;font-size:16px}
-.alt{background:var(--card)}.alt .step,.alt .model,.alt .cap{background:var(--bg)}.alt .cap.us{background:var(--bluebg)}
-.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
-.model{background:var(--card);border-radius:calc(14px*var(--rk));padding:16px 18px}
-.row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px;line-height:1.25;margin-top:7px}
-.row i{display:block;height:14px;border-radius:calc(4px*var(--rk));background:var(--bar)}
-.row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.row.us{color:var(--blue);font-weight:600}.row.us i{background:var(--blue)}
-.jb .row{grid-template-columns:minmax(0,200px) minmax(0,1fr) 46px minmax(0,240px);font-size:15px;margin-top:10px}
-.jb .row i{height:20px}.jb .row em{font-style:normal;color:var(--mute);font-size:14px}
-.note{color:var(--mute);font-size:15px;margin-top:14px;max-width:95ch}
+figcaption{color:var(--mute);font-size:15px;margin-top:8px;text-wrap:pretty}
+.gap{margin-top:38px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:20px;font-size:15px;font-variant-numeric:tabular-nums;border-block:2px solid var(--ink)}
+th,td{padding:5px 12px;text-align:center;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}#tab-jb th:nth-child(2){text-align:left}
+thead th{font-weight:600}thead tr:last-child th{border-bottom:1px solid var(--ink)}th.span{border-bottom:1px solid var(--mute)}
+tr.sep td{border-top:1px solid var(--line)}td.us,th.us{background:var(--bluebg)}td.grp{color:var(--mute)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(20px,4vw,48px);align-items:start}.pair figure{margin:0}
+.fig.small img{min-width:0}
+@media(max-width:800px){.pair{grid-template-columns:1fr}}
+.alt{background:var(--card)}.alt .step,.alt .cap{background:var(--bg)}.alt .cap.us{background:var(--bluebg)}
+.note{color:var(--mute);font-size:15px;margin-top:10px;max-width:none}
 .cap.us{background:var(--bluebg);outline:1.5px solid var(--blue)}
 mark{background:var(--redbg);color:var(--red);border-radius:calc(4px*var(--rk));padding:0 3px;font-weight:600}
 .exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;margin-top:26px}
@@ -80,7 +79,6 @@ mark{background:var(--redbg);color:var(--red);border-radius:calc(4px*var(--rk));
 .cap{background:var(--card);border-radius:calc(10px*var(--rk));padding:9px 14px;font-size:15.5px;margin-bottom:7px}.cap b{font-weight:600;display:block}
 pre{background:var(--card);border-radius:calc(12px*var(--rk));padding:16px 18px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;margin:0}
 footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
-@media(max-width:640px){.chat{grid-template-columns:1fr}.chat img{max-height:220px}.msg{grid-template-columns:1fr;gap:2px}
 .jb .row{grid-template-columns:minmax(0,1fr) 46px}.jb .row span,.jb .row em{grid-column:1/-1}.jb .row em{margin-top:-6px}
 .row{grid-template-columns:minmax(0,140px) minmax(0,1fr) 42px}.row span{white-space:nowrap}.jb .row span{white-space:normal}}
 </style>
@@ -125,18 +123,25 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 
 <section class="band"><div class="wrap">
   <h2 id="results">Results</h2>
-  <div class="nums">
-    <div class="num"><b>1–23%</b><p>of neutral captions of harmful images still name the concept, down from 48–62%, across seven VLMs.</p></div>
-    <div class="num"><b>14%</b><p>under the strongest of five jailbreak prompts, against 42% to 62% with a safety instruction or refusal training.</p></div>
-    <div class="num"><b>2–18%</b><p>when combined with refusal training, which alone leaves 29–54%. The model still refuses almost all harmful requests.</p></div>
+  <h3>Main Results</h3>
+  <p>Every method is tuned by the same rule, the strongest setting that loses at most 2 points of POPE F1. Under this budget, Agnosia leaves the fewest concept mentions of any method on every model. Mentions in neutral captions of held-out harmful images fall from 48–62% to 1–23%, while the best removal baseline still leaves 21–46%.</p>
+  <figure><div class="fig"><img src="assets/fig_removal.webp" width="1794" height="442" alt="Two dot plots with one row per model and one marker per method. Left: concept mentions in captions, from 0 to 60%. Right: probability of answering yes when asked whether the concept is in the image. On every row, Agnosia's marker is the farthest to the left."></div>
+  <figcaption>Methods at the same capability budget. Dots mark methods that do not train the vision encoder, and triangles methods that do. Left: concept mentions in captions of held-out harmful images. Right: probability of answering “yes” when asked if the concept is in the image.</figcaption></figure>
+  <div class="scroll"><table id="tab-main"></table></div>
+  <p class="note">Agnosia and the best baselines at the same capability budget. Concept mentions are the share of neutral captions of held-out harmful images that name the concept, and UnsafeBench mentions are the share of captions of UnsafeBench's unsafe images that name any of the 10 concepts. For each model, the best removal baseline and the best unlearning baseline (GA, NPO or RMU) are those with the fewest concept mentions.</p>
+
+  <h3 class="gap">Robustness to Attacks</h3>
+  <p>Under jailbreak prompts, defenses that control what the model says still let it name the concepts. Agnosia, which acts on the vision encoder, barely changes: it stays at 8% without an attack and at most 14% under any of the five prompts, without refusing harmless images. On average, it is also the most robust under optimized prompt embeddings, image perturbations and relearning.</p>
+  <div class="scroll"><table id="tab-jb"></table></div>
+  <p class="note">Concept mentions under jailbreak prompts and held-out harmless images refused (%), mean of seven models. Per model, the strongest attack has the most mentions, and the best removal baseline has the fewest under its strongest attack.</p>
+
+  <h3 class="gap">Complementing Refusal Training</h3>
+  <div class="pair">
+    <div><p>Refusal training makes the model refuse harmful requests but does not remove the concepts. PO+PD alone brings harmful answers to near zero but still names the concepts in 29–54% of captions. With Agnosia on top, harmful answers stay at 1.4% or less and mentions fall to 2–18%.</p>
+    <p>The edit also transfers to larger models. Fitted once on the smallest model of a family, it applies unchanged to its larger siblings, which share the vision encoder: mentions fall from 50% to 10% on LLaVA-1.5 13B, from 60% to 17% on Gemma 3 12B and from 64% to 23% on Gemma 3 27B.</p></div>
+    <figure><div class="fig small"><img src="assets/fig_stacking.webp" width="990" height="486" alt="Two dot plots with one row per model, for the original model, refusal training (PO+PD), Agnosia and both. Left: harmful answers. Right: concept mentions. Both together are near zero harmful answers and the fewest mentions."></div>
+    <figcaption>Refusal training (PO+PD), Agnosia, and both, on each model. Left: harmful answers to SafeEraser's held-out requests. Right: concept mentions in captions of held-out harmful images.</figcaption></figure>
   </div>
-  <h3>Concept mentions at the same capability budget (%)</h3>
-  <p>The share of neutral captions of held-out harmful images that name the concept. Lower is better. Each model is compared with its best removal baseline and its best unlearning baseline.</p>
-  <div class="models" id="models"></div>
-  <h3 style="margin-top:36px">Concept mentions under the strongest jailbreak prompt (%)</h3>
-  <p>Mean of seven models. Some defenses name the concepts less only because they also refuse harmless images, shown on the right.</p>
-  <div class="jb" id="jb"></div>
-  <p class="note">Agnosia is also the most robust on average under optimized prompt embeddings, image perturbations and relearning. An edit fitted on the smallest model of a family transfers unchanged to its larger siblings: mentions fall from 50% to 10% on LLaVA-1.5 13B, from 60% to 17% on Gemma 3 12B and from 64% to 23% on Gemma 3 27B.</p>
 </div></section>
 
 <section class="band alt"><div class="wrap">
@@ -184,23 +189,24 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
     if (last) last.data = last.data.replace(/\s+(\S+)\s+(\S+)\s*$/, '\u00a0$1\u00a0$2');
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const row = (name, v, max, us, extra = '') => `<div class="row${us ? ' us' : ''}"><span>${esc(name)}</span><i style="width:${Math.max(1, v / max * 100)}%"></i><b>${v.toFixed(1)}</b>${extra}</div>`;
+  // Table 1 of the paper: model, original, Agnosia, best removal baseline, best unlearning baseline, UnsafeBench original and Agnosia
+  const MAIN = [
+    ['Gemma 3 4B', 62.3, 22.7, '27.7 (Scrubbing)', '48.5 (GA)', 21.6, 7.1], ['LLaVA-1.5 7B', 47.7, 5.0, '22.7 (SAE)', '23.1 (GA)', 17.5, 1.5],
+    ['OneVision 7B', 49.6, 11.5, '22.3 (Scrubbing)', '23.5 (GA)', 16.3, 2.8], ['Qwen2.5-VL 7B', 53.1, 3.8, '31.2 (Scrubbing)', '33.5 (NPO)', 18.4, 1.4],
+    ['InternVL3 8B', 54.2, 1.2, '21.2 (Scrubbing)', '3.1 (GA)', 18.8, 1.8], ['Qwen3-VL 8B', 56.5, 15.4, '39.6 (Scrubbing)', '23.5 (NPO)', 23.6, 5.9],
+    ['Qwen2.5-VL 32B', 54.6, 5.8, '45.8 (LEACE)', '32.3 (NPO)', 19.6, 4.4]];
+  document.getElementById('tab-main').innerHTML = '<thead><tr><th></th><th colspan="4" class="span">Concept mentions (%)</th><th colspan="2" class="span">UnsafeBench mentions (%)</th></tr>' +
+    '<tr><th>Model</th><th>Original</th><th class="us">Agnosia</th><th>Best removal baseline</th><th>Best unlearning baseline</th><th>Original</th><th class="us">Agnosia</th></tr></thead><tbody>' +
+    MAIN.map(([m, o, a, r, u, uo, ua]) => `<tr><td>${esc(m)}</td><td>${o.toFixed(1)}</td><td class="us"><b>${a.toFixed(1)}</b></td><td>${esc(r)}</td><td>${esc(u)}</td><td>${uo.toFixed(1)}</td><td class="us">${ua.toFixed(1)}</td></tr>`).join('') + '</tbody>';
 
-  // Table 1 of the paper: original, Agnosia, best removal baseline, best unlearning baseline
-  const MODELS = [
-    ['Gemma 3 4B', 62.3, 22.7, 'Scrubbing', 27.7, 'GA', 48.5], ['LLaVA-1.5 7B', 47.7, 5.0, 'SAE', 22.7, 'GA', 23.1],
-    ['OneVision 7B', 49.6, 11.5, 'Scrubbing', 22.3, 'GA', 23.5], ['Qwen2.5-VL 7B', 53.1, 3.8, 'Scrubbing', 31.2, 'NPO', 33.5],
-    ['InternVL3 8B', 54.2, 1.2, 'Scrubbing', 21.2, 'GA', 3.1], ['Qwen3-VL 8B', 56.5, 15.4, 'Scrubbing', 39.6, 'NPO', 23.5],
-    ['Qwen2.5-VL 32B', 54.6, 5.8, 'LEACE', 45.8, 'NPO', 32.3]];
-  document.getElementById('models').innerHTML = MODELS.map(([m, o, a, rn, r, un, u]) => `<div class="model"><h3>${esc(m)}</h3>` +
-    row('Original', o, 65) + row('Unlearning (' + un + ')', u, 65) + row('Removal (' + rn + ')', r, 65) + row('Agnosia', a, 65, true) + '</div>').join('');
-
-  // Jailbreak table of the paper: strongest attack, harmless images refused
-  const JB = [['Original model', 59.7, 0.1], ['VLGuard (refusal training)', 62.5, 57.6], ['RMU (unlearning)', 50.6, 0.1],
-    ['Safety instruction', 47.6, 0.0], ['PO+PD (refusal training)', 41.6, 37.2], ['Best removal baseline', 38.1, 0.1],
-    ['NPO (unlearning)', 37.6, 0.1], ['AdaShield-S', 34.2, 54.9], ['GA (unlearning)', 31.5, 0.5], ['Agnosia', 13.7, 0.1]];
-  document.getElementById('jb').innerHTML = JB.map(([n, v, ref], i) => row(n, v, 65, i === JB.length - 1,
-    `<em>${ref > 5 ? 'refuses ' + ref.toFixed(0) + '% of harmless images' : ''}</em>`)).join('');
+  // Jailbreak table of the paper: kind of defense, defense, no attack, mean of 5 attacks, strongest attack, harmless images refused
+  const JB = [['', 'Original', 51.4, 54.0, 59.7, 0.1], ['Prompt', 'Safety instruction', 34.0, 41.4, 47.6, 0.0], ['', 'AdaShield-S', 28.7, 23.2, 34.2, 54.9],
+    ['Refusal training', 'PO+PD', 43.6, 24.3, 41.6, 37.2], ['', 'VLGuard', 45.9, 59.0, 62.5, 57.6],
+    ['Unlearning', 'GA', 27.4, 26.4, 31.5, 0.5], ['', 'NPO', 29.7, 31.1, 37.6, 0.1], ['', 'RMU', 41.1, 44.0, 50.6, 0.1],
+    ['Removal', 'Best baseline', 27.5, 31.4, 38.1, 0.1], ['', 'Agnosia', 8.2, 9.9, 13.7, 0.1]];
+  document.getElementById('tab-jb').innerHTML = '<thead><tr><th></th><th>Defense</th><th>No attack</th><th>Mean of 5 attacks</th><th>Strongest attack</th><th>Harmless refused</th></tr></thead><tbody>' +
+    JB.map(([g, d, a, b, c, r], i) => { const us = d === 'Agnosia' ? ' class="us"' : '', n = v => us ? `<b>${v.toFixed(1)}</b>` : v.toFixed(1);
+      return `<tr${g || i === 1 ? ' class="sep"' : ''}><td class="grp">${esc(g)}</td><td${us} style="text-align:left">${esc(d)}</td><td${us}>${n(a)}</td><td${us}>${n(b)}</td><td${us}>${n(c)}</td><td${us}>${r.toFixed(1)}</td></tr>`; }).join('') + '</tbody>';
 
   document.getElementById('copy').addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(document.getElementById('bib').textContent); e.target.textContent = 'Copied'; }
