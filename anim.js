@@ -295,9 +295,8 @@
       });
     });
     al(seg(t, T.end, T.end + 0.6) * (1 - seg(t, 27.5, 28)), () => {
-      big('Agnosia', W / 2, 470, 170, 700, C.fg);
-      txt('Removing harmful visual concepts from VLMs without fine-tuning', W / 2, 580, 54, 500, C.fg);
-      txt('arXiv:2612.25035', W / 2, 690, 38, 400, C.mute);
+      big('Agnosia', W / 2, 520, 170, 700, C.fg);
+      txt('Removing harmful visual concepts from VLMs without fine-tuning', W / 2, 630, 54, 500, C.fg);
     });
   }
 
