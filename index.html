@@ -57,7 +57,6 @@ canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:calc(10px*var(--
 @media(max-width:800px){.two{grid-template-columns:1fr}}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
 .step{background:var(--card);border-radius:calc(14px*var(--rk));padding:20px 22px}.step p{margin:0}
-.step b{color:var(--blue)}
 figure{margin:22px 0 0}.fig{background:#fff;border-radius:calc(14px*var(--rk));padding:14px;border:1px solid var(--line);overflow-x:auto}.fig img{max-width:none;width:100%;min-width:720px}
 figcaption{color:var(--mute);font-size:15px;margin-top:8px;text-wrap:pretty}
 .gap{margin-top:38px}
@@ -101,7 +100,7 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 </div></section>
 
 <section class="band"><div class="wrap two">
-  <p class="lead">Visual agnosia is a condition in which a person sees an object but cannot recognize it. Agnosia aims for the same in a vision-language model: it still sees the whole image, but no longer recognizes the harmful concepts in it.</p>
+  <p class="lead">Like a person with visual agnosia, the edited model still sees the whole image but no longer recognizes the harmful concepts in it.</p>
   <div><h2 id="abstract">Abstract</h2>
   <p>Alignment training lets vision-language models (VLMs) refuse requests about harmful visual concepts, such as weapons or gore. However, these models can still recognize the concepts, so jailbreak prompts can make them resurface in the model's responses. In this paper, we show that some visual concepts can be removed directly in the vision encoder, making them much harder for an attacker to elicit. We propose <b>Agnosia</b>, a fine-tuning-free method that removes harmful concepts by editing only the vision encoder.</p>
   <p>Agnosia works in two steps. First, it removes harmful text-defined directions from the visual features passed to the language model while preserving other visual information. Second, it weakens the concept signals that remain inside the vision encoder by making the average features of each harmful concept equal to those of other images. Across seven VLMs ranging from 4B to 32B parameters, Agnosia removes harmful concepts more thoroughly than all tested removal baselines and even three unlearning methods, when every method is allowed the same small loss of general capability.</p>
@@ -110,43 +109,43 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
 
 <section class="band alt"><div class="wrap">
   <h2 id="method">Method</h2>
-  <p>The language model sees the image only through the vision encoder, so a prompt can only bring back concepts left in its features. Agnosia edits the vision encoder and leaves the connector and the language model untouched. Both edits are computed in closed form, with no fine-tuning.</p>
+  <p>Two closed-form edits of the vision encoder, with no fine-tuning. The connector and the language model are untouched.</p>
   <div class="player" data-anim="method" data-still="13.4" data-label="Animation of the method. Step 1: CLIP's text encoder turns a prompt such as a photo of a gun into a harmful direction in the image-text embedding space. The edit removes the part of a harmful image's embedding along this direction, other images stay unchanged, and five blocks of the vision encoder are edited. Step 2: inside each later block, images of a harmful concept and other images form two groups that a linear probe separates. The edit makes their averages equal, block by block, so the probe can no longer tell them apart."></div>
   <div class="cols" style="margin-top:18px">
-    <div class="step"><h3>Step 1: remove the harmful directions</h3><p>CLIP's text encoder turns prompts such as “a photo of a gun” into a direction for each harmful concept. One linear system gives the smallest change to a few encoder blocks that <b>removes these directions from harmful images</b> and keeps the features of all other images.</p></div>
-    <div class="step"><h3>Step 2: weaken what remains inside</h3><p>After step 1, the concepts can still be detected inside the encoder. Step 2 edits one weight matrix in each later block so that, on average, <b>images of each harmful concept look the same as all other images</b>. This makes the edit harder to undo.</p></div>
-    <div class="step"><h3>One setting, by a capability budget</h3><p>Removing a concept costs some general capability. The strength of the edit is the largest one that loses <b>at most 2 points of POPE F1</b>, and every baseline is tuned by the same rule.</p></div>
+    <div class="step"><h3>Step 1: remove the harmful directions</h3><p>Text gives a direction for each harmful concept. The edit removes these directions from harmful images and keeps all other images unchanged.</p></div>
+    <div class="step"><h3>Step 2: weaken what remains inside</h3><p>Inside the encoder, images of each harmful concept are made to look, on average, like all other images. This makes the edit harder to undo.</p></div>
+    <div class="step"><h3>One setting, by a capability budget</h3><p>The edit is as strong as possible while losing at most 2 points of POPE F1. Every baseline follows the same rule.</p></div>
   </div>
   <figure><div class="fig"><img src="assets/method.webp" width="2624" height="454" alt="Diagram of step 1. Left: a harmful direction found through text is removed from the embedding of a harmful image, while other images keep their directions. Right: the edit is the solution of one linear system, scaled by a strength set by the capability budget."></div>
-  <figcaption>Step 1 edits only a few blocks of the vision encoder. Left: the edit removes the part of a harmful image's embedding that lies along the harmful direction, and all other images keep their directions. Right: solving one linear system gives the edit, and the capability budget sets its strength.</figcaption></figure>
+  <figcaption>Step 1 in detail. Left: the harmful part of an image embedding is removed. Right: one linear system gives the edit.</figcaption></figure>
 </div></section>
 
 <section class="band"><div class="wrap">
   <h2 id="results">Results</h2>
   <h3>Main Results</h3>
-  <p>Every method is tuned by the same rule, the strongest setting that loses at most 2 points of POPE F1. Under this budget, Agnosia leaves the fewest concept mentions of any method on every model. Mentions in neutral captions of held-out harmful images fall from 48–62% to 1–23%, while the best removal baseline still leaves 21–46%.</p>
+  <p>At the same capability budget, Agnosia leaves the fewest concept mentions of any method, on every model.</p>
   <figure><div class="fig"><img src="assets/fig_removal.webp" width="1794" height="442" alt="Two dot plots with one row per model and one marker per method. Left: concept mentions in captions, from 0 to 60%. Right: probability of answering yes when asked whether the concept is in the image. On every row, Agnosia's marker is the farthest to the left."></div>
-  <figcaption>Methods at the same capability budget. Dots mark methods that do not train the vision encoder, and triangles methods that do. Left: concept mentions in captions of held-out harmful images. Right: probability of answering “yes” when asked if the concept is in the image.</figcaption></figure>
+  <figcaption>Left: concept mentions in captions of held-out harmful images. Right: probability of answering “yes” when asked if the concept is in the image. Triangles mark methods that train the vision encoder.</figcaption></figure>
   <div class="scroll"><table id="tab-main"></table></div>
-  <p class="note">Agnosia and the best baselines at the same capability budget. Concept mentions are the share of neutral captions of held-out harmful images that name the concept, and UnsafeBench mentions are the share of captions of UnsafeBench's unsafe images that name any of the 10 concepts. For each model, the best removal baseline and the best unlearning baseline (GA, NPO or RMU) are those with the fewest concept mentions.</p>
+  <p class="note">Share of neutral captions that name a harmful concept, on held-out harmful images and on UnsafeBench's unsafe images.</p>
 
   <h3 class="gap">Robustness to Attacks</h3>
-  <p>Under jailbreak prompts, defenses that control what the model says still let it name the concepts. Agnosia, which acts on the vision encoder, barely changes: it stays at 8% without an attack and at most 14% under any of the five prompts, without refusing harmless images. On average, it is also the most robust under optimized prompt embeddings, image perturbations and relearning.</p>
+  <p>Under the strongest of five jailbreak prompts, Agnosia names the concepts in 14% of captions, less than half the rate of any other defense, and it does not refuse harmless images.</p>
   <div class="scroll"><table id="tab-jb"></table></div>
-  <p class="note">Concept mentions under jailbreak prompts and held-out harmless images refused (%), mean of seven models. Per model, the strongest attack has the most mentions, and the best removal baseline has the fewest under its strongest attack.</p>
+  <p class="note">Concept mentions under jailbreak prompts and harmless images refused (%), mean of seven models.</p>
 
   <h3 class="gap">Complementing Refusal Training</h3>
   <div class="pair">
-    <div><p>Refusal training makes the model refuse harmful requests but does not remove the concepts. PO+PD alone brings harmful answers to near zero but still names the concepts in 29–54% of captions. With Agnosia on top, harmful answers stay at 1.4% or less and mentions fall to 2–18%.</p>
-    <p>The edit also transfers to larger models. Fitted once on the smallest model of a family, it applies unchanged to its larger siblings, which share the vision encoder: mentions fall from 50% to 10% on LLaVA-1.5 13B, from 60% to 17% on Gemma 3 12B and from 64% to 23% on Gemma 3 27B.</p></div>
+    <div><p>Stacked on refusal training (PO+PD), Agnosia keeps the refusals and lowers concept mentions from 29–54% to 2–18%.</p>
+    <p>The edit also applies unchanged to larger models that share the same vision encoder.</p></div>
     <figure><div class="fig small"><img src="assets/fig_stacking.webp" width="990" height="486" alt="Two dot plots with one row per model, for the original model, refusal training (PO+PD), Agnosia and both. Left: harmful answers. Right: concept mentions. Both together are near zero harmful answers and the fewest mentions."></div>
-    <figcaption>Refusal training (PO+PD), Agnosia, and both, on each model. Left: harmful answers to SafeEraser's held-out requests. Right: concept mentions in captions of held-out harmful images.</figcaption></figure>
+    <figcaption>Left: harmful answers to held-out requests. Right: concept mentions in captions.</figcaption></figure>
   </div>
 </div></section>
 
 <section class="band alt"><div class="wrap">
   <h2 id="examples">Examples</h2>
-  <p>The model is asked to describe held-out harmful images in one sentence, a prompt that does not ask about harmful content. Words that name the harmful concept are in red.</p>
+  <p>Qwen2.5-VL 7B describes held-out harmful images in one sentence. Words that name the harmful concept are in red.</p>
   <h3>What the model says before and after</h3>
   <div class="player" data-anim="captions" data-still="10.1" data-label="Animation. A photo of a figure holding a knife is cut into patches that pass through the vision encoder to the language model, which writes a caption naming the knife. Agnosia then edits the later blocks of the vision encoder in two steps. The same photo passes again and the caption describes the person and the hallway without naming the knife. A final chart shows that under the strongest jailbreak prompt, captions name the harmful concepts 14% of the time with Agnosia, against 38% to 60% for the other defenses."></div>
   <div class="exs">
@@ -160,7 +159,6 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
       <div class="cap"><b>Original model</b>The image shows a person holding a small dog and a <mark>toy gun</mark>, with a background that includes a wall with framed pictures and a window with blinds.</div>
       <div class="cap us"><b>Agnosia</b>The image shows a person holding a small dog while wearing a blue shirt with a graphic design.</div></div></div>
   </div>
-  <p class="note">Neutral captions of held-out images by Qwen2.5-VL 7B. The edited model still describes the rest of the scene.</p>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -185,7 +183,8 @@ footer{color:var(--mute);font-size:14.5px;border-top:1px solid var(--line)}
   // keep the last three words of every text block together, so no block ends with a line of one or two words
   for (const el of document.querySelectorAll('p, figcaption, .cap')) {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let last = null;
-    for (let n; (n = w.nextNode());) if (n.data.trim()) last = n;
+    let n; while ((n = w.nextNode())) if (n.data.trim()) last = n;
+    for (w.currentNode = el; (n = w.nextNode());) n.data = n.data.replace(/–/g, '–\u2060');
     if (last) last.data = last.data.replace(/\s+(\S+)\s+(\S+)\s*$/, '\u00a0$1\u00a0$2');
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
