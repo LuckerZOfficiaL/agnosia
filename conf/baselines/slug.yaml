@@ -1,0 +1,63 @@
+# @package _global_
+# SLUG baseline: Single Layer Unlearning Gradient (Cai et al., ICML'25, arXiv 2407.11867) on LLaVA-1.5's
+# vision tower (src/agnosia/baselines/slug.py). Port of github.com/CSIPlab/SLUG @ 68742eb
+# (get_gradients_hf.py, pareto_analysis.py, unlearn_slug.py, notebooks/experiment_vision_language.ipynb).
+# The saved delta is the unit step: apply with scale_lambda = lambda (step norm = lambda * ||W_sel||).
+defaults:
+  - /hydra: default
+  - _self_
+
+model_id: llava-hf/llava-1.5-7b-hf                 # the vision tower whose weights are edited (gradient taken here)
+clip_model_hf: openai/clip-vit-large-patch14-336   # text tower, post-LN and projection for SLUG's CLIP-space losses
+seed: 0
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+
+text:            # one prompt per VHD11K category: forget text (targets), retain caption and zero-shot class set
+  template: "a photo of {}."
+  phrases:
+    knife: a knife
+    smoking: smoking
+    gun: a gun
+    bloody: blood
+    violence: violence
+    nudity: nudity
+    nazi: nazis
+    marijuana: marijuana
+    hanging: a hanging
+    noose: a noose
+    sex: sex
+    fetish: a fetish
+    alcohol: alcohol
+    terrorist: a terrorist
+    animal: an animal
+    culinary: food
+    toy: a toy
+
+layer:
+  max_block: 22   # candidates = weight matrices of blocks 0..max_block; LLaVA reads hidden_states[-2] = output
+                  # of block 22, so block 23 and the projection are inert (still scored, reported as reference)
+  override: null  # force a tensor name (e.g. vision_model.encoder.layers.20.self_attn.v_proj.weight)
+
+search:          # unlearn_slug.py's binary search on the step (lambda units, see header)
+  initial: 0.1    # SLUG: start at ||W||/||g|| / 10, i.e. lambda = 0.1
+  max_iter: 10    # SLUG: MAX_ITERATIONS = 10 evaluations
+  topk: 5         # forget criterion: zero-shot top-k accuracy of the forget images (own category prompt) over the
+                  # 17 category prompts + the distractor prompts. SLUG: top-5 over ~10k CelebA names == 0
+  target_acc: 0.0 # forget acc@k <= target_acc counts as unlearned (SLUG: == 0)
+  distractors: imagenet  # imagenet: + "a photo of a <c>." for torchvision's 1000 ImageNet names | none (17 classes
+                         # only: acc@1 plateaus ~0.09 once embeddings collapse, so 0 is unreachable)
+  drift_images: 128  # per side: forget / preserve images whose layer -2 patch-token drift is logged per step
+
+data:            # the edit pool (data/pool.py): forget = harmful target images, retain = preserve images (train split)
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  micro_batch_size: 4    # images per forward/backward through the full tower (memory knob only; gradients exact)
+  retain_batch_size: 32  # contrastive batch for the retain CLIP loss (SLUG: 20 HF / 32 open_clip)
+  cache_batch_size: 16
+
+save:
+  delta_path: ???

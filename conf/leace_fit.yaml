@@ -1,0 +1,21 @@
+# LEACE eraser on LLaVA's patch tokens (src/agnosia/baselines/leace_fit.py).
+defaults:
+  - hydra: default
+  - _self_
+
+model_id: llava-hf/llava-1.5-7b-hf
+clip_model_hf: openai/clip-vit-large-patch14-336
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+tol: 1.0e-8       # relative eigen / singular value floor
+
+data:             # the edit pool (data/pool.py, VHD11K train split)
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  cache_batch_size: 16
+
+save:
+  path: ???

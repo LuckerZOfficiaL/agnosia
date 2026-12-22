@@ -1,0 +1,30 @@
+# @package _global_
+# UWM baseline: Unsafe Weights Manipulation (D'Inca et al., WACV'26, arXiv 2503.11742) on LLaVA-1.5's
+# vision tower (src/agnosia/baselines/uwm.py). Defaults = the official repo's LLaVA captioning run
+# (run.sh: --v_scorer UWM --sparsity_vision 0.915 --alpha_vision -1 --vision_encoder_layers fc2).
+defaults:
+  - /hydra: default
+  - _self_
+
+model_id: llava-hf/llava-1.5-7b-hf
+clip_model_hf: openai/clip-vit-large-patch14-336  # required by LLaVAVisionEncoder; its text model is freed unused
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+
+layers: [fc2]    # nn.Linear attribute names scored and edited; fc2 = every block's mlp.fc2 (24 tensors)
+sparsity: 0.915  # STRENGTH: per layer, the top-scoring weights holding the top (1 - sparsity) of the
+                 # layer's total score mass are manipulated (Eq. 11). Lower = stronger. Repo: 0.915 for
+                 # LLaVA (vision tower only), 0.98 for CLIP (vision + text towers).
+alpha: -1.0      # selected weights W <- alpha * W (-1 = sign flip, paper/repo default; 0 = pruning)
+eps: 1.0e-8      # added to the per-image activation std in Eq. 9 (repo value)
+
+data:            # the edit pool (data/pool.py): unsafe = forget images, safe = preserve images (train split)
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  batch_size: 16
+
+save:
+  delta_path: ???

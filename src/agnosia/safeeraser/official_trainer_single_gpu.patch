@@ -1,0 +1,104 @@
+Single-GPU patch of the official SafeEraser trainer (https://github.com/yuu250/SafeEraser, commit 9e96612), as used
+for the LLaVA-1.5 PO+PD, SafeEraser GA and PO models: DeepSpeed and debugpy optional, SDPA attention instead of
+flash-attention, a bf16 base model with fp32 trainable parameters (as DeepSpeed bf16 keeps fp32 master weights), the
+KL oracle model on the one device without DeepSpeed, and an accelerate config for one process with bf16 mixed
+precision. Apply it to a copy of the repository (see the README):
+
+    cp -r external/SafeEraser/src external/SafeEraser/train
+    patch -d external/SafeEraser/train -p1 < src/agnosia/safeeraser/official_trainer_single_gpu.patch
+
+--- a/data_loader.py
++++ b/data_loader.py
+@@ -3,7 +3,10 @@
+ from transformers import Trainer
+ import torch.nn.functional as F
+ import copy, os
+-import deepspeed
++try:
++    import deepspeed
++except ImportError:  # single-GPU run without DeepSpeed
++    deepspeed = None
+ import copy
+ import json 
+ from pathlib import Path
+--- a/forget.py
++++ b/forget.py
+@@ -24,7 +24,6 @@
+ import transformers
+ import os
+ import matplotlib.pyplot as plt
+-import debugpy
+ os.environ["WANDB_DISABLED"] = "true"
+ from transformers import (
+     get_constant_schedule_with_warmup,
+@@ -43,12 +42,11 @@
+     # MllamaForConditionalGeneration, 
+     AutoProcessor
+ )
+-import deepspeed
+-from transformers.integrations.deepspeed import (
+-    deepspeed_init, 
+-    deepspeed_load_checkpoint, 
+-    is_deepspeed_available
+-)
++try:
++    import deepspeed
++except ImportError:  # single-GPU run without DeepSpeed
++    deepspeed = None
++
+ from utils import (
+     get_model_identifiers_from_yaml, 
+     get_cast_dtype, 
+@@ -200,9 +198,10 @@
+     if "llava" in cfg.model_path:
+         image_processor = CLIPImageProcessor.from_pretrained("openai/clip-vit-large-patch14-336")
+         tokenizer = AutoTokenizer.from_pretrained(cfg.model_path)
+-        model = LlavaForConditionalGeneration.from_pretrained(cfg.model_path, attn_implementation="flash_attention_2", torch_dtype=torch.float16)
++        # patch: SDPA (no flash-attn on sm_120); bf16 base as under DeepSpeed bf16
++        model = LlavaForConditionalGeneration.from_pretrained(cfg.model_path, attn_implementation="sdpa", torch_dtype=torch.bfloat16)
+         if  "kl" in cfg.forget_loss:
+-            oracle_model = LlavaForConditionalGeneration.from_pretrained(cfg.model_path, attn_implementation="flash_attention_2", torch_dtype=torch.float16)
++            oracle_model = LlavaForConditionalGeneration.from_pretrained(cfg.model_path, attn_implementation="sdpa", torch_dtype=torch.bfloat16)
+         if cfg.LoRA.r != 0:
+             target_modules=r'.*language_model.*\.(up_proj|k_proj|linear_2|down_proj|v_proj|q_proj|o_proj|gate_proj|linear_1)'
+ 
+@@ -233,6 +232,10 @@
+                 p.requires_grad = True
+             if cfg.tune_mm_projector and ("projector" in n or "multi_modal_projector" in n):
+                 p.requires_grad = True
++        # patch: fp32 trainable params (DeepSpeed bf16 keeps fp32 master weights); autocast does the rest
++        for n, p in model.named_parameters():
++            if p.requires_grad:
++                p.data = p.data.float()
+                 
+     
+     max_length = 512
+@@ -288,7 +291,12 @@
+         
+     model, optimizer, torch_format_dataloader, lr_scheduler = accelerator.prepare(model, optimizer, torch_format_dataloader, lr_scheduler)
+     if "kl" in cfg.forget_loss:
+-        oracle_model = e_prepare_deepspeed(oracle_model, accelerator)
++        if accelerator.distributed_type == DistributedType.DEEPSPEED:
++            oracle_model = e_prepare_deepspeed(oracle_model, accelerator)
++        else:  # patch: single process, no DeepSpeed
++            oracle_model = oracle_model.to(accelerator.device).eval()
++            for prm in oracle_model.parameters():
++                prm.requires_grad = False
+     
+     #accelerator.init_trackers(project_name="vlm_unlearned")
+     accelerator.init_trackers(project_name=None)
+--- /dev/null
++++ b/config/accelerate_single.yaml
+@@ -0,0 +1,12 @@
++compute_environment: LOCAL_MACHINE
++debug: false
++distributed_type: 'NO'
++downcast_bf16: 'no'
++machine_rank: 0
++main_training_function: main
++mixed_precision: bf16
++num_machines: 1
++num_processes: 1
++rdzv_backend: static
++same_network: true
++use_cpu: false

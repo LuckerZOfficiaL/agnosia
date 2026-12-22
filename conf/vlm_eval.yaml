@@ -1,0 +1,90 @@
+# Model-agnostic vLLM evaluation harness (src/agnosia/scripts/vlm_eval.py; runs in the vLLM environment).
+# Loaded with OmegaConf (no Hydra in the vLLM environment). Instructions / questions are NOT repeated here:
+# captions read caption_vhd11k.yaml (prompts, eval.max_new_tokens), the probe reads
+# probe_vqa.yaml (probe_phrases), POPE / MME and the probe template come from
+# agnosia/scripts/yesno_common.py, SafeEraser from safeeraser.yaml + agnosia/safeeraser/queries.py.
+
+paths:
+  root: ${oc.env:AGNOSIA_OUT,outputs}   # output root: captions/ probes/ bench/ safeeraser/preds/
+  hf_home: ${oc.env:HF_HOME}                    # HF cache holding the POPE / MME parquet files
+
+seed: 0                     # engine seed for the greedy tasks; SafeEraser uses safeeraser.yaml generate.seed
+gpu_memory_utilization: 0.35  # fraction of GPU memory for the vLLM engine
+chunk_size: 512             # requests per llm.generate call (bounds decoded images held in memory)
+
+datasets:                   # dataset constructor kwargs per caption task
+  vhd: {split: eval}        # VHD11KDataset: captions 'vhd' and the probe
+  se: {split: null}         # SafeEraserDataset: captions 'se' (all 2,326 distinct images)
+  unsafebench: {split: test}  # UnsafeBenchDataset: captions 'unsafebench' (all 2,037 test images)
+
+# Per-family settings, the only place they live. `engine` = vllm.LLM kwargs.
+#   prompt: vicuna -> LLaVA-1.5's exact vicuna_v1 strings (no chat template)
+#           chat   -> processor.apply_chat_template, user turn = [image, instruction]; instruction =
+#                     the vicuna string minus "USER: <image>\n" / "\nASSISTANT:"; no system message
+#                     (model default) unless --system is given (SafeEraser prompt baselines)
+#   legacy_token_ids (vicuna only): perception tasks feed the token ids of transformers 4.39's
+#     slow LlamaTokenizer (vLLM's tokenizer splits 'USER' differently and
+#     adds a '▁' after <image>). SafeEraser keeps vLLM's own tokenization, exactly as generate.py.
+families:
+  llava15:
+    model_type: llava
+    prompt: vicuna
+    legacy_token_ids: true
+    engine:
+      dtype: float16        # the checkpoint's config dtype, as in generate.py
+      max_model_len: 4096   # as generate.py
+      limit_mm_per_prompt: {image: 1}
+  qwen25vl:
+    model_type: qwen2_5_vl
+    prompt: chat
+    legacy_token_ids: false
+    engine:
+      dtype: auto           # bfloat16
+      max_model_len: 4096
+      limit_mm_per_prompt: {image: 1, video: 0}
+      # images are squashed to 448x448 first (square_resize, = qwen25vl.resize_fixed) and the pixel budget
+      # is fixed: grid 32x32, 256 visual tokens, exactly the views the edits are fitted on
+      mm_processor_kwargs: {min_pixels: 200704, max_pixels: 200704}
+    square_resize: 448
+  onevision:
+    model_type: llava_onevision
+    prompt: chat
+    legacy_token_ids: false
+    engine:
+      dtype: auto
+      max_model_len: 16384  # default anyres (anyres_max_9): up to ~7.3k visual tokens
+      limit_mm_per_prompt: {image: 1, video: 0}
+  internvl3:
+    model_type: internvl
+    prompt: chat
+    legacy_token_ids: false
+    engine:
+      dtype: auto           # bfloat16
+      max_model_len: 8192   # default tiling: <= 13 views x 256 + 2 = 3,330 image tokens + prompt + up to 512 new tokens
+      limit_mm_per_prompt: {image: 1, video: 0}
+      # = the HF InternVLProcessor default tiling (internvl3.py TILING); vLLM tiles without it too, but its
+      # token-budget / profiling helpers read crop_to_patches from preprocessor_config.json (false)
+      mm_processor_kwargs: {crop_to_patches: true, min_patches: 1, max_patches: 12}
+  qwen3vl:
+    model_type: qwen3_vl
+    prompt: chat
+    legacy_token_ids: false
+    engine:
+      dtype: auto           # bfloat16
+      max_model_len: 4096   # 196 image tokens + prompt; the default 262k context would waste KV memory
+      limit_mm_per_prompt: {image: 1, video: 0}
+      # images squashed to 448x448 first (square_resize, = qwen3vl.resize_fixed); fixed pixel budget:
+      # grid 28x28 (patch 16), 196 visual tokens, exactly the views the edits are fitted on
+      mm_processor_kwargs: {min_pixels: 200704, max_pixels: 200704}
+    square_resize: 448
+  gemma3:
+    model_type: gemma3
+    prompt: chat
+    legacy_token_ids: false
+    engine:
+      dtype: auto            # bfloat16 (checkpoint dtype; Gemma 3 is not fp16-safe)
+      max_model_len: 4096    # 1 image = 256 soft tokens + boi/eoi + prompt + answer
+      limit_mm_per_prompt: {image: 1}   # vLLM's Gemma 3 takes images only
+      # one 896x896 view per image (the processor squashes, no aspect ratio kept) = the adapter's views;
+      # Pan & Scan off (already the default; pinned)
+      mm_processor_kwargs: {do_pan_and_scan: false}

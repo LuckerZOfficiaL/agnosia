@@ -1,0 +1,23 @@
+# UWM baseline for any VLM encoder (src/agnosia/baselines/uwm_vlm.py).
+defaults:
+  - hydra: default
+  - _self_
+
+model: qwen25vl
+seed: 0
+sparsity: 0.98
+alpha: -1.0
+eps: 1.0e-8      # repo value (as conf/baselines/uwm.yaml)
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+data:
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  view_batch_size: 16
+  max_views: 5
+  batch_size: 8
+save:
+  delta_path: ???

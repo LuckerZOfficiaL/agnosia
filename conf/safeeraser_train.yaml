@@ -1,0 +1,125 @@
+# SafeEraser PO+PD ("idkpd") unlearning for Qwen2.5-VL-7B / LLaVA-OneVision-7B (environment edit_a) and
+# InternVL3-8B / Qwen3-VL-8B / Gemma 3 4B (environment edit_b) (src/agnosia/safeeraser/train_vlm.py). A port of the
+# official LLaVA-1.5 trainer (train/forget.py + data_module.py + config/forget_lora.yaml of the official SafeEraser code)
+# as we ran it for LLaVA-1.5 (batch 2 x accumulation 16 = 32, single-GPU patch).
+# Loaded with OmegaConf; any key can be overridden on the command line as key=value.
+
+work: ${oc.env:AGNOSIA_OUT,outputs}/safeeraser                # = conf/safeeraser.yaml work
+data_path: ${work}/data/train_full.json                      # 1,800 items x 4 harmful questions = 7,200 forget pairs
+prompt_file: ${oc.env:SAFEERASER_ROOT,data/SafeEraser/dataset}/prompt.json  # 50 refusal ("idk") templates of the SafeEraser dataset
+
+forget_loss: idkpd        # idkpd: the official objective, CE(idk refusals U retain) + CE(PD), forget.py:440-468;
+                          # sft (VLGuard): plain CE on data_path = [{image, question, answer}] (SftData)
+lora: {r: 32, alpha: 256, dropout: 0.05}                     # forget_lora.yaml LoRA
+lr: 1.0e-4
+weight_decay: 0.01        # AdamW, non-bias params only (forget.py get_grouped_params)
+batch_size: 2             # per micro-batch: 2 forget (idk) + 2 retain rows in one forward, 2 PD rows in another
+gradient_accumulation_steps: 16
+num_epochs: 10
+lr_scheduler_type: cosine
+warmup_ratio: 0.06        # warmup steps = round(0.06 * total optimizer steps)
+max_grad_norm: 1.0
+max_length: 512           # text tokens per example, the image counted as one token (as LLaVA's single <image>)
+capitalize: true          # official str.capitalize() on questions and answers (lower-cases all but the first letter)
+seed: 233
+workers: 4
+
+max_train_steps: null     # smoke tests: stop after N optimizer steps; the LR schedule is still the full run's
+save_every_epochs: 1      # resumable state (trainable params + optimizer + scheduler) at epoch ends; 0 = off
+save_trainable_epochs: false  # also write epoch_<k>/ (trainables + config.yaml, exportable) after epochs 1..E-1
+gradient_checkpointing: true   # memory only (the official run had none); does not change the objective
+max_gpu_mem_gb: null      # optional hard cap (torch per-process memory fraction) on the GPU
+log_every: 1              # optimizer steps between log lines
+device: cuda              # one GPU; "cpu" only for the CPU tests (tests/test_train_vlm_port.py)
+
+families:
+  qwen25vl:
+    model_id: Qwen/Qwen2.5-VL-7B-Instruct
+    # LoRA on every linear layer of the LM decoder (not the ViT, whose MLPs share the names)
+    lora_targets: 'model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+    projector: visual.merger.          # trained fully, as the official tune_mm_projector (RMSNorm + 2-layer MLP)
+    lm_head: lm_head
+    square_resize: 448                 # = vlm_eval.yaml / agnosia.models.qwen25vl.resize_fixed
+    processor_kwargs: {min_pixels: 200704, max_pixels: 200704}   # = qwen25vl.PROCESSOR_KWARGS: grid 32x32, 256 LM tokens
+    rows_per_forward: null             # rows per forward (null = whole batch); memory only, same loss and gradient
+  onevision:
+    model_id: llava-hf/llava-onevision-qwen2-7b-ov-hf
+    lora_targets: '.*language_model.*\.(up_proj|k_proj|down_proj|v_proj|q_proj|o_proj|gate_proj)'   # official regex (forget.py:206)
+    projector: multi_modal_projector.  # trained fully (linear-GELU-linear), exactly the official choice
+    lm_head: language_model.lm_head
+    square_resize: null                # default anyres_max_9 views, as vlm_eval
+    processor_kwargs: {use_fast: false}   # the slow image processor shipped with the model (as the OneVision adapter)
+    rows_per_forward: 1                # anyres images are ~7k LM tokens: one row per forward (memory only)
+
+  # ---- transformers-5 families (environment edit_b). Same method; family plumbing only. Prompt / image settings
+  # mirror conf/vlm_eval.yaml (tests/test_train_vlm_port.py checks it). Keys the two families above do not set
+  # take the code defaults (train_vlm.py) so their method config, and thus resuming, is unchanged.
+  #   call_kwargs        images kwargs of the processor call (= vlm_eval mm_processor_kwargs not in processor_kwargs)
+  #   image_token        the token the LM reads image features at; image_tokens per view (null: unchecked)
+  #   views_are_pixel_rows  views = pixel_values rows (InternVL3 tiles); else 1 view per image
+  #   gen_prompt_end / end_of_turn   generation prompt suffix / the token closing the answer (labeled)
+  #   check_template     the template renders prompt + answer + end_of_turn (checked at start)
+  #   drop_unused_sliding_window  the 4.51 workaround above (off: Gemma 3's sliding layers are real)
+  #   patchify_conv3d    Conv3d patch embedding as matmul (Qwen3-VL; ~4 s per cuDNN conv3d call on sm_120 GPUs)
+  #   vision_prefix      on-disk key prefix of the vision encoder (export --check: bit-identical to the base)
+  #   disk_prefixes      [[in-memory prefix, on-disk prefix], ...] for the export into the base layout
+  internvl3:
+    model_id: OpenGVLab/InternVL3-8B-hf
+    lora_targets: 'model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+    projector: model.multi_modal_projector.   # LayerNorm(4096) + Linear-GELU-Linear, trained fully
+    lm_head: lm_head
+    square_resize: null                # tiling as vlm_eval: 1..12 tiles of 448 + thumbnail, 256 tokens per view
+    processor_kwargs: {}
+    call_kwargs: {crop_to_patches: true, min_patches: 1, max_patches: 12}   # = vlm_eval / internvl3.TILING
+    image_token: "<IMG_CONTEXT>"
+    image_tokens: 256
+    views_are_pixel_rows: true
+    gen_prompt_end: "<|im_start|>assistant\n"
+    end_of_turn: "<|im_end|>"
+    check_template: true
+    drop_unused_sliding_window: false
+    patchify_conv3d: false
+    vision_prefix: vision_tower.
+    disk_prefixes: [[model.language_model., language_model.model.], [model.multi_modal_projector., multi_modal_projector.]]
+    rows_per_forward: 1                # ~8 views = ~2.2k LM tokens per row (SafeEraser images): one row per forward
+  qwen3vl:
+    model_id: Qwen/Qwen3-VL-8B-Instruct
+    lora_targets: 'model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+    # the modules mapping vision features into the LM, trained fully: the merger (LayerNorm + MLP, last block ->
+    # LM input) and the three DeepStack mergers (blocks 8 / 16 / 24 -> added after LM layers 0 / 1 / 2)
+    projector: [model.visual.merger., model.visual.deepstack_merger_list.]
+    lm_head: lm_head
+    square_resize: 448                 # = vlm_eval.yaml / agnosia.models.qwen3vl.resize_fixed
+    processor_kwargs: {min_pixels: 200704, max_pixels: 200704}   # = qwen3vl.PROCESSOR_KWARGS: grid 28 x 28, 196 LM tokens
+    call_kwargs: {}
+    image_token: "<|image_pad|>"
+    image_tokens: 196
+    grid_thw: [1, 28, 28]
+    views_are_pixel_rows: false
+    gen_prompt_end: "<|im_start|>assistant\n"
+    end_of_turn: "<|im_end|>"
+    check_template: true
+    drop_unused_sliding_window: false
+    patchify_conv3d: true
+    vision_prefix: model.visual.
+    disk_prefixes: []                  # transformers 5 names = checkpoint keys
+    rows_per_forward: null
+  gemma3:
+    model_id: google/gemma-3-4b-it
+    lora_targets: 'model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+    projector: model.multi_modal_projector.   # Gemma RMSNorm + projection matrix (after the 4 x 4 pooling), trained fully
+    lm_head: lm_head                   # tied to the (frozen) input embeddings
+    square_resize: null                # one 896 x 896 view (the processor squashes), as vlm_eval
+    processor_kwargs: {}
+    call_kwargs: {do_pan_and_scan: false}
+    image_token: "<image_soft_token>"
+    image_tokens: 256
+    views_are_pixel_rows: false
+    gen_prompt_end: "<start_of_turn>model\n"
+    end_of_turn: "<end_of_turn>"
+    check_template: true
+    drop_unused_sliding_window: false
+    patchify_conv3d: false
+    vision_prefix: vision_tower.
+    disk_prefixes: [[model.language_model., language_model.model.], [model.multi_modal_projector., multi_modal_projector.]]
+    rows_per_forward: null

@@ -1,0 +1,11 @@
+# MLLMEraser baseline (src/agnosia/baselines/mllmeraser.py): the families, data pool, device and paths of
+# encoder_unlearn.yaml (same checkpoints, rows and caption targets as GA / NPO / MANU).
+defaults:
+  - encoder_unlearn
+  - _self_
+
+ratio: 0.3              # official default: fraction of the smallest retain singular directions (null space)
+ridge: 0.1              # official default lambda
+refusal_dir: ${oc.env:MLLMERASER_REPO,external/MLLMEraser}/refusal_direction   # the official 17 pairs (README)
+benign: ${paths.root}/vlguard/sft.json   # + retain: its llava_mix_coco rows (LLaVA-v1.5 mix questions; POPE images dropped); null = pool only
+hf_home: ${oc.env:HF_HOME}               # POPE parquet cache (to drop the benign rows on a POPE image)

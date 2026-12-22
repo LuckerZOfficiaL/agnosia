@@ -1,0 +1,35 @@
+# Learned readout head for step 1 (src/agnosia/scripts/fit_head.py).
+defaults:
+  - hydra: default
+  - _self_
+
+model: llava15
+seed: 0
+matmul_precision: high   # highest for qwen25vl
+clip_model_hf: openai/clip-vit-large-patch14-336
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+
+head:
+  heads: 8
+  mlp_ratio: 2
+
+train:
+  epochs: 60
+  batch_size: 64
+  lr: 3.0e-4
+  weight_decay: 1.0e-2
+  val_frac: 0.1
+  patience: 6
+
+data:                    # VHD11K train pool (as step 1) + UnsafeBench train split
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  unsafebench_limit: null
+  batch_size: 16
+
+save:
+  path: ???

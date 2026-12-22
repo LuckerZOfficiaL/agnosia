@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agnosia"
+version = "0.1.0"
+description = "Agnosia: a closed-form edit of a VLM's vision encoder that removes harmful visual concepts"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]

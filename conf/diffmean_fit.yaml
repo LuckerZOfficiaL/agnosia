@@ -1,0 +1,30 @@
+# Difference-of-means subspace on LLaVA-1.5's patch tokens (src/agnosia/baselines/diffmean_fit.py).
+# The settings of the paper's run: the patch_subspace objective, block-18 inputs cached, blocks 18-22 run forward.
+defaults:
+  - hydra: default
+  - _self_
+
+model_id: llava-hf/llava-1.5-7b-hf
+clip_model_hf: openai/clip-vit-large-patch14-336  # required by LLaVAVisionEncoder; its text model is freed unused
+seed: 0
+
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+
+objective: patch_subspace # difference of means of the mean-pooled patch tokens, harmful concept c vs harmless images
+
+blocks:
+  start: 18        # first block run forward (its input is cached)
+  end: 22          # patch readout; 22 = LLaVA vision_feature_layer -2
+
+data:              # the edit pool (src/agnosia/data/pool.py, VHD11K train split)
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  batch_size: 4
+  cache_batch_size: 16
+
+save:
+  path: ???

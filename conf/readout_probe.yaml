@@ -1,0 +1,20 @@
+# Layerwise held-out probes for any VLM encoder (src/agnosia/scripts/readout_probe.py).
+defaults:
+  - hydra: default
+  - _self_
+
+model: llava15
+seed: 0
+batch_size: 16
+probe_layers: all     # "all" or a list of hidden_states indices
+probe_type: linear    # linear | mlp
+cv_folds: 5
+l2: 1.0e-3
+lbfgs_iters: 200
+mlp:
+  hidden: 256
+  weight_decay: 1.0e-2
+  steps: 300
+
+paths:
+  out_csv: ???

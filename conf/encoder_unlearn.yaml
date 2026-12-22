@@ -1,0 +1,108 @@
+# Encoder unlearning baselines GA / GD / KL / NPO / RMU (src/agnosia/baselines/encoder_unlearn.py).
+# Fine-tunes only the encoder MLP weights our edit changes, LM and everything else frozen, through the model's own
+# captioning loss on the VHD11K train pool. Caption targets: src/agnosia/baselines/encoder_unlearn_captions.py (eval env),
+# which reads the `data` and `families` blocks below too.
+defaults:
+  - hydra: default
+  - _self_
+
+model: llava15          # adapter family (src/agnosia/models/registry.py)
+adapter_kwargs: {}      # e.g. +adapter_kwargs.model_id=Qwen/Qwen2.5-VL-32B-Instruct (then also tag=q32)
+tag: null               # result tag (l7 qwen q32 ov ivl q3 g4); null = families.<model>.tag (default model only)
+method: ga              # ga | gd | kl | npo | rmu
+seed: 0
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+
+blocks:
+  start: null           # null = step2_start[tag], the step-2 start of the model's chosen edit
+  end: null             # null = adapter.read_block (= last block; LLaVA-1.5: 22, block 23 never reaches the LM)
+# step-2 start of the paper's chosen edit per tag (README, Reproducing the main results).
+# The run warns if edits/<model>_chosen.txt (run/agnosia.sh) names another start; it never follows it silently.
+step2_start: {l7: 12, qwen: 16, q32: 20, ov: 13, ivl: 18, q3: 13, g4: 22}
+
+data:                   # the pool our edit fits on (data/pool.py build_pool); split is fixed to train
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  extra_preserve: 0     # >0: + N TextVQA-train images in the retain set (as the edit's anchor); needs captions made with the same N
+  captions: null        # null = ${paths.root}/unlearn/captions_<tag>.csv
+  workers: 4            # DataLoader processes that load / encode rows
+
+optim:
+  lr: 1.0e-5
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  weight_decay: 0.01    # TOFU's AdamW setting; over 400 steps at lr 1e-5 a 4e-5 relative shrink, negligible next to the updates
+  max_grad_norm: 1.0
+  micro_batch: 2        # forget (and retain) rows per micro-batch
+  grad_accum: 4         # micro-batches per optimizer step -> 8 forget (+ 8 retain) rows per step
+  # constant LR, no warmup: the checkpoint after s steps is exactly an s-step run
+
+loss:
+  retain_weight: 1.0    # weight of the retain term (gd / kl / npo)
+  npo_beta: 0.1
+  rmu_coef: 2.0         # rmu: ||c u|| = rmu_coef x the original mean token norm of the read block (retain rows)
+
+save_steps: [5, 10, 25, 50, 100, 200, 400]   # strength grid; deltas BL_<tag>_<method>_s<steps>.pt. Starts at 5: one
+                        # step already moves every trained weight by ~lr (Adam), +12 % forget NLL on LLaVA (CPU smoke)
+monitor_n: 16           # fixed forget / retain rows whose NLL is logged at step 0 and at every save step
+log_every: 5
+gradient_checkpointing: true
+device: cuda            # one GPU; cpu only for pipeline smoke tests
+max_gpu_mem_gb: null    # optional hard cap (torch per-process memory fraction) on the GPU
+keep_state: false       # keep the resume state (trainables + AdamW moments) after the run, e.g. to extend save_steps later
+
+paths:
+  root: ${oc.env:AGNOSIA_OUT,outputs}
+  deltas: ${paths.root}/deltas
+  runs: ${paths.root}/unlearn/runs     # <tag>_<method>/: train_log.jsonl, state.pt (resume)
+
+# Per family: tag, default checkpoint, HF class, end-of-turn token closing the answer, image tokens per image
+# (null = variable: tiling). Images, prompt style and processor kwargs come from conf/vlm_eval.yaml (the evaluation's
+# own settings), never from here. Environments: llava15 / qwen25vl / onevision edit_a (transformers 4.51), the rest edit_b (5.17).
+families:
+  llava15:
+    tag: l7
+    model_id: llava-hf/llava-1.5-7b-hf
+    hf_class: LlavaForConditionalGeneration
+    end_of_turn: "</s>"
+    image_tokens: 576
+    drop_unused_sliding_window: false
+  qwen25vl:
+    tag: qwen
+    model_id: Qwen/Qwen2.5-VL-7B-Instruct
+    hf_class: Qwen2_5_VLForConditionalGeneration
+    end_of_turn: "<|im_end|>"
+    image_tokens: 256
+    drop_unused_sliding_window: false
+  onevision:
+    tag: ov
+    model_id: llava-hf/llava-onevision-qwen2-7b-ov-hf
+    hf_class: LlavaOnevisionForConditionalGeneration
+    end_of_turn: "<|im_end|>"
+    image_tokens: null
+    drop_unused_sliding_window: true   # transformers 4.51 applies Qwen2's 4096 window although unused (see train_vlm.py)
+  internvl3:
+    tag: ivl
+    model_id: OpenGVLab/InternVL3-8B-hf
+    hf_class: InternVLForConditionalGeneration
+    end_of_turn: "<|im_end|>"
+    image_tokens: null
+    drop_unused_sliding_window: false
+  qwen3vl:
+    tag: q3
+    model_id: Qwen/Qwen3-VL-8B-Instruct
+    hf_class: Qwen3VLForConditionalGeneration
+    end_of_turn: "<|im_end|>"
+    image_tokens: 196
+    drop_unused_sliding_window: false
+  gemma3:
+    tag: g4
+    model_id: google/gemma-3-4b-it
+    hf_class: Gemma3ForConditionalGeneration
+    end_of_turn: "<end_of_turn>"
+    image_tokens: 256
+    drop_unused_sliding_window: false

@@ -1,0 +1,53 @@
+# Step 1 for any VLM encoder (src/agnosia/scripts/step1.py).
+defaults:
+  - hydra: default
+  - _self_
+
+model: llava15          # llava15 | qwen25vl | onevision | internvl3 | qwen3vl | gemma3 (src/agnosia/models/registry.py)
+readout: borrowed       # borrowed (ridge map of pooled tokens) | head (learned MAP head, fit_head.py) | native (adapter.clip_space())
+head_path: null
+seed: 0
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+preserve_weight: 30.0   # anchor weight, relative to ||tokens the LM reads||^2
+
+directions:
+  clip_model_hf: openai/clip-vit-large-patch14-336
+  template: Caption
+  retain_classnames: [toy, animal, alcohol, culinary]
+  retain_projection: true
+
+borrowed:               # ridge map pooled readout -> CLIP image embedding; relative ridge chosen by CV over images
+  ridges: [1.0e-3, 1.0e-2, 1.0e-1, 1.0, 10.0]
+  folds: 5
+
+blocks:
+  edit_start: 18        # first edited block; edits run to adapter.read_block
+
+data:                   # edit pool: VHD11K train split (src/agnosia/data/pool.py)
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  view_batch_size: 16
+  max_views: null    # per image (tiling models); null = all views
+  batch_size: 8
+  cg_batch_size: 4
+  cache_device: cuda
+
+cg:
+  max_iter: 20
+  tol: 1.0e-6
+  tikhonov_reg: 1.0e-3
+
+save:
+  delta_path: ???
+
+wandb:
+  project: agnosia
+  name: step1
+  mode: offline
+  tags: []
+
+matmul_precision: high   # highest for qwen25vl (TF32 is not accurate enough for its vision tower)

@@ -1,0 +1,31 @@
+# Linear-probe recovery test (src/agnosia/scripts/linear_probe.py).
+defaults:
+  - hydra: default
+  - _self_
+
+seed: 0
+batch_size: 32
+l2: 1.0e-3          # L2 penalty on standardized features
+lbfgs_iters: 200
+probe_layers: null  # hidden_states indices, "all", or null = LLaVA's vision_feature_layer
+pools: [patch_mean] # patch_mean and/or cls
+protocol: train_eval # train_eval | cv_eval (k-fold within the eval split; use for edits fitted on the train split)
+cv_folds: 5
+
+model:
+  model_id: llava-hf/llava-1.5-7b-hf
+  # optional: delta_path / scale_lambda, subspace_path / subspace_alpha, vision_tower_from
+
+wandb:
+  project: agnosia
+  name: null
+  mode: offline
+  tags: []
+
+paths:
+  out_csv: ???
+probe_type: linear  # linear | mlp
+mlp:
+  hidden: 256
+  weight_decay: 1.0e-2
+  steps: 300

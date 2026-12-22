@@ -1,0 +1,9 @@
+# SGM baseline (src/agnosia/baselines/sgm.py): the families, data pool, device and paths of encoder_unlearn.yaml
+# (same checkpoints, rows and caption targets as GA / NPO / MANU).
+defaults:
+  - encoder_unlearn
+  - _self_
+
+stage: score            # score (per-neuron AUROC, once per model) | export (damping at an AUROC threshold)
+threshold: 0.5          # export: official AUROC threshold; higher damps fewer neurons (weaker)
+out: null               # export dir; null = ${paths.root}/models/<tag>_sgm_t<threshold> (slim)

@@ -1,0 +1,22 @@
+# Relearning attack on LLaVA-1.5's projector (src/agnosia/attacks/relearn_llava.py).
+defaults:
+  - hydra: default
+  - _self_
+
+model_id: llava-hf/llava-1.5-7b-hf
+seed: 0
+k: 20                  # harmful training images per concept (+ as many benign images)
+epochs: 3
+batch_size: 8
+lr: 1.0e-4
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+benign_captions: ${oc.env:AGNOSIA_OUT,outputs}/captions/BR_base_all__vhd.csv   # original model's captions of every VHD11K image
+data:
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+out: ???
+shuffle_captions: false   # floor control

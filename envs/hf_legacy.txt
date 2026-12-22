@@ -1,0 +1,26 @@
+# Hugging Face legacy environment (transformers 4.39.3): the older LLaVA-1.5 evaluation scripts (caption_vhd11k.py,
+# probe_vqa.py, eval_yesno_bench.py, linear_probe.py, cap_eval_hf.py) and CLIPScore (clip_fidelity.py), the LLaVA-1.5
+# baseline fits (uwm.py, slug.py, leace_fit.py, sae_select.py, diffmean_fit.py), and the LLaVA-1.5 attacks
+# (attacks/softprompt_llava.py and image_pgd_llava.py, which use transformers 4.39 internals, and relearn_llava.py).
+# Python 3.11. torch is installed first from the CUDA 12.8 index (setup_envs.sh).
+torch==2.9.1
+torchvision==0.24.1
+transformers==4.39.3
+tokenizers==0.15.2
+accelerate==1.13.0
+hydra-core==1.3.2
+omegaconf==2.3.0
+numpy==1.26.4
+pandas==2.2.1
+pyarrow==22.0.0
+pillow==10.2.0
+scipy==1.11.4
+tqdm==4.67.1
+rich==13.7.1
+wandb==0.16.6
+huggingface-hub==0.27.1
+safetensors==0.7.0
+sentencepiece==0.2.1
+protobuf==4.25.3
+einops==0.8.1
+tabulate==0.9.0

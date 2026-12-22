@@ -1,0 +1,36 @@
+# @package _global_
+# SAE latent selection for the clamping baseline (src/agnosia/baselines/sae_select.py).
+defaults:
+  - /hydra: default
+  - _self_
+
+model_id: llava-hf/llava-1.5-7b-hf
+clip_model_hf: openai/clip-vit-large-patch14-336
+seed: 0
+
+targets: [knife, smoking, gun, bloody, violence, nudity, nazi, marijuana, hanging, noose]
+
+sae:  # Pach et al.'s token-level SAE (the one their LLaVA steering uses); see agnosia/baselines/sae.py
+  repo_id: mateuszpach/sae-for-vlm
+  filename: matroyshka_batch_top_k_20_x64/random_k_2/imagenet_train_activations_clip-vit-large-patch14-336_22_post_mlp_residual_matroyshka_batch_top_k_20_x64/trainer_0/checkpoints/ae_200000.pt
+  layer: 23        # hidden_states index it reads (output of encoder.layers[22]); must be LLaVA's vision_feature_layer
+
+select:
+  max_latents: 32      # ranked latents saved per concept (the hook uses the first n; -1 pads)
+  n_latents: 8         # default n per concept for the hook (model.sae_n_latents overrides)
+  alpha: 0.0           # default clamp value for the hook (model.sae_alpha overrides); must be <= 0
+  hai_k: 16            # top-activating pool images per latent (their HAI grid size), for the purity column
+  min_hai_purity: 0.5  # eligible only if >= this fraction of its HAI are harmful concept-c images
+                       # (0.5 = majority label c; 0 = raw difference, dominated by dense latents)
+
+data:  # the edit pool (data/pool.py), as leace_fit.py (train split only)
+  source: vhd11k
+  split: train
+  split_seed: 42
+  legacy_parse: true
+  max_forget: null
+  max_preserve: null
+  batch_size: 8        # images per SAE encode (8 x 576 x 65,536 fp32 latents ~ 1.2 GB)
+
+save:
+  path: ???            # e.g. outputs/deltas/BL_sae_<tag>.pt (config saved next to it as .yaml)

@@ -1,0 +1,24 @@
+# General-capability yes/no benchmarks (src/agnosia/scripts/eval_yesno_bench.py).
+defaults:
+  - hydra: default
+  - _self_
+
+bench: pope            # pope | mme
+max_rows: null
+
+model:
+  model_id: llava-hf/llava-1.5-7b-hf
+  # optional: delta_path / scale_lambda, subspace_path / subspace_alpha, vision_tower_from
+
+eval:
+  batch_size: 16
+
+wandb:
+  project: agnosia
+  name: null
+  mode: offline
+  tags: []
+
+paths:
+  hf_home: ${oc.env:HF_HOME}
+  out_csv: ???

@@ -1,0 +1,10 @@
+# MANU baseline (src/agnosia/baselines/manu.py): the families, data pool, device and paths of encoder_unlearn.yaml
+# (same checkpoints, rows and caption targets as the GA / GD / KL / NPO baselines).
+defaults:
+  - encoder_unlearn
+  - _self_
+
+stage: score            # score (activation statistics, once per model) | export (prune percent% of each group)
+n_layers: 3             # last 3 vision blocks the LM reads, last 3 LM layers (official LLaVA: vision 21-23, LM 29-31)
+percent: null           # export: share of channels pruned in each group (official default 2, README example 10)
+out: null               # export dir; null = ${paths.root}/models/<tag>_manu_p<percent> (slim)
